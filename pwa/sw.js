@@ -1,5 +1,5 @@
 /* Offline cache. The version changes whenever the app changes. */
-const CACHE = 'interval-lab-e50152830a';
+const CACHE = 'interval-lab-e50152830a-icons2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
