@@ -67,9 +67,12 @@ header .btn { padding: 6px 10px; min-height: 36px; font-size: 13px; }
 .mk { pointer-events: none; }
 .mk .body { fill: var(--raise); stroke: #0d0f12; stroke-width: 1.5; }
 .mk.root .inner { fill: none; stroke: #15130d; stroke-width: 1.2; opacity: .55; }
-.mk text { fill: #101216; font: 700 12px var(--display); text-anchor: middle; }
-.mk text.long { font-size: 10px; }
+.mk text { fill: #101216; font: 700 15px var(--display); text-anchor: middle; }
+.mk text.long { font-size: 13px; }
 .mk.dim { opacity: .45; }
+.ghost { pointer-events: none; }
+.ghost .gbg { fill: var(--wood); }
+.ghost text { fill: var(--muted); opacity: .75; font: 600 12px var(--display); text-anchor: middle; }
 .mk.below .body { stroke: #fff; stroke-dasharray: 3 2; }
 .mk.question .body { stroke: #fff; stroke-width: 2.5; }
 .mk.correct .body { stroke: var(--good); stroke-width: 4; }
@@ -113,6 +116,9 @@ textarea { width: 100%; font-size: 16px; }
 .chip, .chips .btn.chip { min-width: 44px; min-height: 38px; padding: 4px 10px; border-radius: 19px; border: 1.5px solid var(--line); background: none; cursor: pointer; font: 700 14px var(--display); }
 .chip { border-color: var(--chip, var(--line)); }
 .chip.on { background: var(--chip, var(--brass)); color: #101216; }
+.card:has(> .drill) { border-color: var(--brass); box-shadow: inset 4px 0 0 var(--brass); }
+.card:has(> .drill)::before, .quiz:not(:empty)::before { content: "QUIZ"; display: inline-block; margin: 0 0 8px; padding: 1px 9px; border-radius: 10px; background: var(--brass); color: #17130a; font: 700 11px var(--display); letter-spacing: .12em; }
+.quiz:not(:empty) { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--brass); border-radius: 8px; box-shadow: inset 4px 0 0 var(--brass); }
 .prompt { font: 600 22px/1.2 var(--display); margin: 0 0 6px !important; text-wrap: balance; }
 .prompt.small { font-size: 17px; }
 .hint { color: var(--muted); font-size: 13px; }
@@ -137,6 +143,12 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 .facts th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .facts td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .facts tr.flag td { color: var(--bad); }
+.facts.compact th, .facts.compact td { padding: 3px 8px 3px 0; }
+.facts.compact th { white-space: normal; vertical-align: bottom; font-size: 12px; }
+.facts.wrap td { white-space: normal; }
+.facts.wrap td.num, .facts.wrap td:first-child { white-space: nowrap; }
+.row:empty, .readout:empty { display: none; }
+.prog, .pcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .pill { padding: 1px 8px; border-radius: 9px; font-size: 12px; border: 1px solid currentColor; }
 .pill.ok { color: var(--good); }
@@ -144,10 +156,16 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 .pips { display: inline-flex; gap: 2px; margin-right: 8px; }
 .pips i { width: 7px; height: 12px; background: var(--line); border-radius: 1px; }
 .pips i.on { background: var(--brass); }
-.linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; text-align: left; }
 .help { color: var(--muted); font-size: 14px; padding: 0 4px; }
 .help summary { cursor: pointer; color: var(--text); padding: 6px 0; }
 .help p { margin: 4px 0; max-width: 68ch; }
+.shaperow { display: flex; align-items: center; gap: 14px; margin: 2px 0; padding: 4px 8px; border-radius: 8px; }
+.shape-notes { color: var(--muted); font-size: 14px; margin: 10px 0 0; padding-left: 20px; }
+.shape-notes li { margin: 2px 0; }
+.shaperow.on { background: var(--raise); box-shadow: inset 3px 0 0 var(--brass); }
+.shaperow p { margin: 0; }
+.shaperow .fig { flex: none; display: block; line-height: 0; }
 .strip { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 0; }
 .strip button { display: flex; flex-direction: column; align-items: center; min-width: 50px; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; cursor: pointer; }
 .strip li.on button { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
@@ -202,11 +220,15 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
   #nav { grid-column: 1; grid-row: 2 / -1; flex-direction: column; border-bottom: 0; border-right: 1px solid var(--line); padding: 10px 0; overflow: auto; }
   #nav button { text-align: left; border-bottom: 0; border-left: 3px solid transparent; padding: 11px 16px; }
   #nav button.on { border-left-color: var(--brass); background: var(--panel); }
-  #board { grid-column: 2; grid-row: 2; height: clamp(250px, 40vh, 320px); }
+  #board { grid-column: 2; grid-row: 2; height: clamp(210px, 32vh, 300px); }
   #session { grid-column: 2; grid-row: 3; }
-  #panel { grid-column: 2; grid-row: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; }
+  #panel { grid-column: 2; grid-row: 4; display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; align-content: flex-start; align-items: flex-start; }
+  #panel > .card, #panel > .help { flex: 1 1 340px; max-width: 700px; }
+  #panel > :not(.card):not(.help) { flex: 1 1 100%; }
+  #panel > .help.shapes { flex: 1 1 100%; max-width: none; }
+  .help.shapes .shapes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 16px; }
   #panel > .subnav, #panel > .foot { grid-column: 1 / -1; }
-  #panel > .card:only-of-type { grid-column: 1 / -1; }
+  #panel > .prog { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1.3fr); align-items: start; }
 }
 /* phone held sideways: give the neck the room */
 @media (max-height: 500px) {
@@ -224,6 +246,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
   <header>
     <div class="brand"><h1>Interval Lab</h1><div id="where"></div></div>
     <button type="button" class="btn" id="daily">Daily</button>
+    <button type="button" class="btn" id="chroma" aria-label="Chromatic notes" aria-pressed="false" title="Show every note on the neck">♯♭</button>
     <button type="button" class="btn" id="metro" aria-label="Metronome" aria-pressed="false">▶</button>
     <button type="button" class="btn" id="gear">Settings</button>
   </header>
@@ -551,7 +574,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
         frets: 17, fretMin: 0, fretMax: 17, strings: [6,5,4,3,2,1],
         direction: 'up', difficulty: 'exact', labels: 'interval', labelStyle: 'formula', tritone: 'b5',
         colors: Object.assign({}, COLORS), sound: true, volume: 0.8, autoNext: true,
-        bpm: 80, beats: 4
+        bpm: 80, beats: 4, chroma: false
       },
       sections: {}, intervals: {}, days: {}, earLevel: 1, earRecent: [],
       routine: JSON.parse(JSON.stringify(ROUTINE)), phrases: []
@@ -857,6 +880,19 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
     for (f = 0; f <= frets; f++)
       el('text', { x: x(f), y: height - 5, class: 'fnum' + (INLAYS.indexOf(f) >= 0 || f === 12 || f === 24 ? ' marked' : '') }, svg).textContent = f;
 
+    /* Chromatic layer: every note on the neck in dim text, beneath the exercise markers (header ♯♭ button). */
+    if (cfg.chroma) {
+      var taken = {}, rootPc = E.parseNote(cfg.root).pc, cg = el('g', { class: 'ghost' }, svg);
+      (st.markers || []).forEach(function (m) { taken[m.s + ':' + m.f] = 1; });
+      for (var gs = 1; gs <= 6; gs++) for (var gf = 0; gf <= frets; gf++) {
+        if (taken[gs + ':' + gf]) continue;
+        var gid = E.CATEGORIES[E.mod(E.pcAt(gs, gf) - rootPc, 12)];
+        el('circle', { cx: x(gf), cy: y(gs), r: 10, class: 'gbg' }, cg);
+        el('text', { x: x(gf), y: y(gs) + 4 }, cg).textContent =
+          E.noteName(E.transpose(cfg.root, E.interval(gid, cfg.tritone), 1));
+      }
+    }
+
     var range = st.range || [0, frets];
     if (range[0] > 0) el('rect', { x: left, y: top, width: (range[0] === 1 ? open : open + cw * (range[0] - 1)), height: rh * 6, class: 'outside' }, svg);
     if (range[1] < frets) el('rect', { x: nut + cw * range[1], y: top, width: cw * (frets - range[1]), height: rh * 6, class: 'outside' }, svg);
@@ -867,11 +903,15 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
     }
 
     var r = Math.min(rh * 0.42, 15);
+    /* Only markers that were not on the previous draw pop in; redraws for resize, toggles etc. stay still. */
+    var seen = this.seen || {}, nowSeen = {};
     (st.markers || []).forEach(function (m) {
       if (m.f > frets) return;
+      var mkey = [m.s, m.f, m.kind, m.text, m.color].join('|');
+      var fresh = !seen[mkey]; nowSeen[mkey] = 1;
       var g = el('g', { class: 'mk ' + m.kind, transform: 'translate(' + x(m.f) + ' ' + y(m.s) + ')' }, svg);
-      var inner = el('g', { class: 'pop' }, g);
-      if (m.delay) inner.style.animationDelay = m.delay + 'ms';
+      var inner = el('g', { class: fresh ? 'pop' : '' }, g);
+      if (fresh && m.delay) inner.style.animationDelay = m.delay + 'ms';
       var color = m.color || '';
       if (m.kind.indexOf('root') >= 0) {
         el('rect', { x: -r - 1, y: -r - 1, width: 2 * r + 2, height: 2 * r + 2, rx: 4, class: 'body' }, inner).style.fill = color || cfg.colors.R;
@@ -880,8 +920,10 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
         var c = el('circle', { r: r, class: 'body' }, inner);
         if (color) c.style.fill = color;
       }
-      if (m.text) el('text', { y: 4, class: m.text.length > 2 ? 'long' : '' }, inner).textContent = m.text;
+      if (m.text) el('text', { y: 5, class: m.text.length > 2 ? 'long' : '' }, inner).textContent = m.text;
     });
+
+    this.seen = nowSeen;
 
     if (st.link && st.link.label) {
       var p = st.link.from, q = st.link.to, mx = (x(p.f) + x(q.f)) / 2, my = (y(p.s) + y(q.s)) / 2;
@@ -1021,8 +1063,8 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
   };
   ui.rootOptions = E.ROOTS.map(function (r) { return [r, E.pretty(r)]; });
 
-  ui.help = function (summary, paragraphs) {
-    return h('details', { class: 'help' }, h('summary', null, summary),
+  ui.help = function (summary, paragraphs, open) {
+    return h('details', open ? { class: 'help', open: '' } : { class: 'help' }, h('summary', null, summary),
       paragraphs.map(function (p) { return h('p', null, p); }));
   };
   ui.card = function (title) {
@@ -1462,18 +1504,86 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
   };
 
   /* ===== 4. Vertical Training ===== */
+  /* Mini fretboard diagram: a root, an arrow and where it lands. Rows run high E (top) to low E (bottom); each column is one fret. */
+  var figN = 0;
+  function shapeFig(o) {
+    var cw = 32, rh = 32, x0 = 16, top = 4, cols = o.cols || 4, n = o.rows, id = 'ah' + (++figN);
+    var W = x0 + cw * cols + 4, H = top + rh * n + 16, col = S.settings.colors;
+    var cx = function (c) { return x0 + cw * (c + 0.5); }, cy = function (r) { return top + rh * (r + 0.5); };
+    var a = o.root, b = o.to, g = '';
+    g += '<rect x="' + x0 + '" y="' + top + '" width="' + cw * cols + '" height="' + rh * n + '" rx="3" fill="#2d1f1a"/>';
+    for (var c = 0; c <= cols; c++) g += '<line x1="' + (x0 + cw * c) + '" x2="' + (x0 + cw * c) + '" y1="' + top + '" y2="' + (top + rh * n) + '" stroke="#8d939c" stroke-width="1.5" opacity=".7"/>';
+    for (var r = 0; r < n; r++) {
+      g += '<line x1="' + x0 + '" x2="' + (x0 + cw * cols) + '" y1="' + cy(r) + '" y2="' + cy(r) + '" stroke="#c3c7cd" stroke-width="1.2" opacity=".75"/>';
+      if (o.labels) g += '<text x="8" y="' + (cy(r) + 3.5) + '" fill="#9aa0ab" font-size="10" font-weight="600" text-anchor="middle">' + o.labels[r] + '</text>';
+    }
+    if (o.ghost) g += '<circle cx="' + cx(o.ghost.c) + '" cy="' + cy(o.ghost.r) + '" r="8" fill="none" stroke="#eceae4" stroke-width="1.2" stroke-dasharray="3 2" opacity=".7"/>';
+    if (o.fade) g += '<g opacity=".4"><circle cx="' + cx(o.fade.c) + '" cy="' + cy(o.fade.r) + '" r="8" fill="' + col[o.fade.cat] + '"/>' +
+      '<text x="' + cx(o.fade.c) + '" y="' + (cy(o.fade.r) + 3.5) + '" fill="#101216" font-size="10" font-weight="700" text-anchor="middle">' + o.fade.tag + '</text></g>';
+    if (o.cross) g += '<text x="' + cx(o.cross.c) + '" y="' + (cy(o.cross.r) + 4.5) + '" fill="#ff7a70" font-size="14" font-weight="700" text-anchor="middle">✕</text>';
+    /* Arrows: each one is a straight step (vertical = strings, horizontal = frets). */
+    (o.path || []).forEach(function (st) {
+      var dx = cx(st.to.c) - cx(st.from.c), dy = cy(st.to.r) - cy(st.from.r), len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len;
+      g += '<line x1="' + (cx(st.from.c) + ux * 9) + '" y1="' + (cy(st.from.r) + uy * 9) + '" x2="' + (cx(st.to.c) - ux * 10) + '" y2="' + (cy(st.to.r) - uy * 10) +
+           '" stroke="#eceae4" stroke-width="1.8" marker-end="url(#' + id + ')"/>';
+    });
+    g += '<rect x="' + (cx(a.c) - 7) + '" y="' + (cy(a.r) - 7) + '" width="14" height="14" rx="3" style="fill:var(--root-color)"/>' +
+         '<text x="' + cx(a.c) + '" y="' + (cy(a.r) + 3.5) + '" fill="#101216" font-size="10" font-weight="700" text-anchor="middle">R</text>';
+    g += '<circle cx="' + cx(b.c) + '" cy="' + cy(b.r) + '" r="8" fill="' + col[o.cat] + '"/>' +
+         '<text x="' + cx(b.c) + '" y="' + (cy(b.r) + 3.5) + '" fill="#101216" font-size="10" font-weight="700" text-anchor="middle">' + o.tag + '</text>';
+    g += '<text x="' + x0 + '" y="' + (H - 3) + '" fill="#9aa0ab" font-size="12">' + o.caption + '</text>';
+    var wrap = h('span', { class: 'fig', 'aria-hidden': 'true' });
+    wrap.innerHTML = '<svg width="' + Math.round(W * 1.15) + '" height="' + Math.round(H * 1.15) + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="' + id +
+      '" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#eceae4"/></marker></defs>' + g + '</svg>';
+    return wrap;
+  }
+  /* One shape per interval: the root on a lower string, the target on the next string up (or two up when the fret offset would be too wide). */
+  function ivShape(id) {
+    var i = E.INTERVALS[id], n = i.semis, k = (n - 5 >= -4 && n - 5 <= 4) ? 1 : 2, off = n - 5 * k;
+    var rc = off < 0 ? -off : 0, tc = rc + off, root = { r: k, c: rc }, to = { r: 0, c: tc };
+    var fretWord = function (x) { return x + (x === 1 ? ' fret' : ' frets'); };
+    var fig = { rows: k + 1, cols: Math.max(3, Math.abs(off) + 1), root: root, to: to, cat: E.category(id), tag: i.abbr,
+      caption: off === 0 ? 'same fret' : off > 0 ? '+' + fretWord(off) : '−' + fretWord(-off) };
+    if (off === 0) fig.path = [{ from: root, to: to }];
+    else { fig.ghost = { r: 0, c: rc }; fig.path = [{ from: root, to: fig.ghost }, { from: fig.ghost, to: to }]; }
+    var how = (k === 1 ? 'next string' : 'two strings over') + ', ' + (off === 0 ? 'same fret.' : off > 0 ? fretWord(off) + ' up.' : fretWord(-off) + ' back.');
+    return [fig, i.name + ': ' + how];
+  }
+  function shapesHelp(ids) {
+    var rows = E.CATEGORIES.filter(function (id) { return id !== 'R' && (ids || []).indexOf(id) >= 0; }).map(function (id) { var r = ivShape(id); r.id = id; return r; });
+    var node = h('details', { class: 'help shapes', open: '' }, h('summary', null, 'Shapes worth memorising'),
+      h('div', { class: 'shapes-grid' }, rows.map(function (r) {
+        var row = h('div', { class: 'shaperow' }, shapeFig(r[0]), h('p', null, r[1]));
+        if (r.id) row.setAttribute('data-iv', r.id);
+        return row;
+      })),
+      h('ul', { class: 'shape-notes' },
+        h('li', null, 'Shapes show the interval above the root; for below, reverse the move.'),
+        h('li', null, 'Every shape gains one fret when it crosses from the G string to the B string.'),
+        h('li', null, 'The answer must be on a different string from the root.')));
+    /* Light up the shape for the interval currently being asked. */
+    node.mark = function (id) {
+      var cat = E.category(id);
+      Array.prototype.forEach.call(node.querySelectorAll('.shaperow[data-iv]'), function (r) { r.classList.toggle('on', r.getAttribute('data-iv') === cat); });
+    };
+    return node;
+  }
+
   var vt = { from: 0, to: 0 };
   var stringOpts = [['0','Any']].concat(E.STRINGS.map(function (s) { return [String(s), String(s)]; }));
   sections.vertical = {
     title: 'Vertical Training', short: 'Vertical',
     mount: function (app) {
       var st = S.settings, preset = app.preset || {};
+      var shapes = shapesHelp(preset.intervals || st.intervals);
       var drill = ui.Drill(app, { section: 'vertical', make: function (prev) {
         var cfg = { relation: 'different', mode: 'exact',
           rootStrings: vt.from && !preset.kind ? [vt.from] : E.STRINGS,
           targetStrings: vt.to && !preset.kind ? [vt.to] : E.STRINGS };
         if (preset.intervals) cfg.intervals = preset.intervals;
-        return ui.intervalQuestion(cfg, prev);
+        var q = ui.intervalQuestion(cfg, prev);
+        if (q) shapes.mark(q.interval);
+        return q;
       } });
       ui.fill(app.panel, ui.card(null, drill.node),
         ui.card('Exercise',
@@ -1484,10 +1594,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
             ui.select('vt-root', 'Root', [['*','Random']].concat(ui.rootOptions), st.randomRoot ? '*' : st.root, function (v) {
               st.randomRoot = v === '*'; if (v !== '*') st.root = v; app.changed(); })),
           !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { st.intervals = v; app.changed(); })),
-        ui.help('Shapes worth memorising', [
-          'Perfect 4th: next string toward the high E, same fret. Perfect 5th: next string, two frets up. Octave: two strings over, two frets up.',
-          'Each of these gains one fret when the shape crosses from the G string to the B string.',
-          'The answer must be on a different string from the root.']));
+        shapes);
       drill.next();
     }
   };
@@ -1572,7 +1679,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
   sections.ear = {
     title: 'Ear Training', short: 'Ear',
     mount: function (app) {
-      var st = S.settings, box = h('div', { 'aria-live': 'polite' }), timer = null;
+      var st = S.settings, box = h('div', { class: 'drill', 'aria-live': 'polite' }), timer = null;
       app.onCleanup(function () { clearTimeout(timer); A.stop(); });
       var pool = function () { return ear.pool === 'level' ? S.levelIntervals(S.data.earLevel) : ear.custom; };
       app.board.set({ markers: [], onTap: function (s, f, m) { A.unlock(); A.note(m); } });
@@ -1748,7 +1855,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
       };
 
       /* Quiz: one chord tone is lit without a label, name its interval. */
-      var quizBox = h('div', { 'aria-live': 'polite' });
+      var quizBox = h('div', { class: 'quiz', 'aria-live': 'polite' });
       function quizStart() {
         var target = E.pick(all, Math.random, function (n) { return S.weight(E.category(n.tone.id), 'neck'); });
         cc.quiz = target;
@@ -2299,7 +2406,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
       var weak = S.weak(), weakNeck = S.weak('neck'), weakEar = S.weak('ear');
       app.board.set({ markers: [], onTap: function (s, f, m) { IT.audio.unlock(); IT.audio.note(m); } });
 
-      var mastery = h('div', { class: 'tablewrap' }, h('table', { class: 'facts' },
+      var mastery = h('div', { class: 'tablewrap' }, h('table', { class: 'facts compact' },
         h('thead', null, h('tr', null, ['Interval','Level','Neck (last 20)','Ear (last 20)','Total answers'].map(function (t) { return h('th', null, t); }))),
         h('tbody', null, E.CATEGORIES.map(function (c) {
           var m = S.mastery(c), n = S.recent(c, 'neck'), e = S.recent(c, 'ear'), rec = data.intervals[c];
@@ -2322,9 +2429,9 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
         return h('div', { title: d.key + ': ' + d.c + ' of ' + d.a + ' correct' }, h('span', null, all), h('small', null, d.label));
       }));
 
-      var area = h('textarea', { id: 'backup', rows: 4, 'aria-label': 'Backup text', placeholder: 'Backup text appears here. Paste a backup here to restore it.' });
+      var area = h('textarea', { id: 'backup', rows: 2, 'aria-label': 'Backup text', placeholder: 'Backup text appears here. Paste a backup here to restore it.' });
       var note = h('p', { class: 'readout', 'aria-live': 'polite' });
-      ui.fill(app.panel,
+      ui.fill(app.panel, h('div', { class: 'prog' }, h('div', { class: 'pcol' },
         ui.card('Overall',
           h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(totals.c, totals.a))), h('span', null, 'Answers ', h('b', null, totals.a)),
             h('span', null, 'Ear level ', h('b', null, data.earLevel + ' of ' + S.LEVELS.length))),
@@ -2334,9 +2441,12 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
           h('div', { class: 'row' },
             weakNeck.filter(function (c) { return c !== 'R'; }).length > 0 && ui.btn('Review on the neck', function () { app.go('locate', { intervals: weakNeck.filter(function (c) { return c !== 'R'; }) }); }, 'primary'),
             weakEar.length > 0 && ui.btn('Review by ear', function () { app.go('ear'); }, 'primary'))),
+        ui.card('Last 14 days', chart, h('p', { class: 'hint' }, 'Bar height is answers given. The bright part is the share you got right.'))),
+        h('div', { class: 'pcol' },
         ui.card('Interval mastery', mastery,
-          h('p', { class: 'hint' }, 'Proficient: 80% or better over 10+ answers. Mastered: 90% or better over 20 answers, practised on at least two days.')),
-        ui.card('Sections', h('div', { class: 'tablewrap' }, h('table', { class: 'facts' },
+          h('p', { class: 'hint' }, 'Proficient: 80% or better over 10+ answers. Mastered: 90% or better over 20 answers, practised on at least two days.'))),
+        h('div', { class: 'pcol' },
+        ui.card('Sections', h('div', { class: 'tablewrap' }, h('table', { class: 'facts compact wrap' },
           h('thead', null, h('tr', null, ['Section','Answers','Accuracy','Other'].map(function (t) { return h('th', null, t); }))),
           h('tbody', null, NINE.map(function (n) {
             var s = S.section(n[0]);
@@ -2344,7 +2454,6 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
             return h('tr', null, h('td', null, h('button', { type: 'button', class: 'linkbtn', onclick: function () { app.go(n[0]); } }, n[1])),
               h('td', { class: 'num' }, s.a), h('td', { class: 'num' }, ui.pct(s.c, s.a)), h('td', null, other));
           }))))),
-        ui.card('Last 14 days', chart, h('p', { class: 'hint' }, 'Bar height is answers given. The bright part is the share you got right.')),
         ui.card('Backup',
           h('p', null, 'Progress is stored only in this browser. Copy a backup to move it to another device.'), area,
           h('div', { class: 'row' },
@@ -2353,14 +2462,14 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
               var done = function () { note.textContent = 'Backup copied.'; };
               var manual = function () { note.textContent = 'Select the text and copy it.'; };
               if (navigator.clipboard) navigator.clipboard.writeText(area.value).then(done, manual); else manual();
-            }),
+            }, 'mini'),
             ui.btn('Restore from text', function () {
               try { S.importText(area.value); app.changed(); } catch (e) { note.textContent = 'That text is not a valid backup. Paste the whole thing and try again.'; }
-            }),
+            }, 'mini'),
             ui.btn(confirmReset ? 'Tap again to erase all progress' : 'Reset progress', function () {
               if (!confirmReset) { confirmReset = true; app.refresh(); return; }
               confirmReset = false; S.reset(); app.refresh();
-            }, 'danger')), note));
+            }, 'mini danger')), note))));
     }
   };
 })(window);
@@ -2443,6 +2552,12 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
     b.textContent = (A.metroOn ? '■ ' : '▶ ') + S.settings.bpm;
   }
 
+  function chromaButton() {
+    var b = $('chroma'), on = !!S.settings.chroma;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+
   function settings() {
     var st = S.settings, body = $('sheetbody'), scroll = body.scrollTop;
     function num(id, label, value, min, max, set) {
@@ -2508,13 +2623,14 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
     });
     $('daily').addEventListener('click', function () { app.go('daily'); });
     $('metro').addEventListener('click', function () { if (A.metroOn) A.metroStop(); else A.metroStart(); metroButton(); });
+    $('chroma').addEventListener('click', function () { S.settings.chroma = !S.settings.chroma; S.save(); chromaButton(); app.board.draw(); });
     $('gear').addEventListener('click', function () { $('sheet').hidden = false; settings(); $('close').focus(); });
     var close = function () { $('sheet').hidden = true; $('gear').focus(); };
     $('close').addEventListener('click', close);
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) close(); });
     document.addEventListener('pointerdown', function () { app.activity(); A.unlock(); }, { passive: true });
-    applyColors(); metroButton();
+    applyColors(); metroButton(); chromaButton();
     var d = S.day(); seenDay = { a: d.a, c: d.c };
     setInterval(tick, 1000);
     var fromHash = location.hash.slice(1);
