@@ -1,7 +1,7 @@
 /* Interval Lab service worker. BUILD is the hash of the index.html it ships with; regenerate both together. */
-var BUILD = '5701ee40ca';
+var BUILD = '9f11241635';
 var CACHE = 'interval-lab-' + BUILD;
-var ASSETS = ['./', 'index.html', 'manifest.webmanifest?v=2', 'apple-touch-icon.png?v=2', 'icon-192.png?v=2'];
+var ASSETS = ['./', 'index.html', 'manifest.webmanifest?v=3', 'apple-touch-icon.png?v=3', 'icon-192.png?v=3'];
 
 self.addEventListener('install', function (e) {
   /* Add each file on its own so one missing icon never blocks the install. */
