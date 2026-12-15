@@ -893,6 +893,14 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #qrow .facts td:last-child { padding-right: 0; }
 @media (max-width: 1099px) { #qrow { display: none; } }
 </style>
+<style id="icon_label_outline_v1">
+/* Icon middle labels (the digit/letter inside each circle or square): the old 2px halo filled the counters of the digits and read as a blurry smudge.
+   Same outline colour, but a thin crisp 0.75px edge. Only the stroke changes; fill, size, weight and position are untouched. Doubled class for specificity. */
+.mk.mk text, .ghost.ghost text { stroke: #1a2332; stroke-width: .75px; stroke-linejoin: round; paint-order: stroke; }
+/* Labels on the coloured icons are plain black with no outline. The dim ghost / ask placeholders keep their light label, since black would vanish on their dark face. Counters (data-n, .semi) are untouched. */
+.mk.mk:not(.ghost):not(.ask) text:not([data-n]):not(.semi) { fill: #000; stroke: none; }
+.mk.mk:not(.root):not(.ghost):not(.ask) text:not([data-n]):not(.semi) { translate: 0 -.5px; } /* black labels inside interval icons only: 0.5px lower than the old -1px (the snap script above keeps this same base) */
+</style>
 </head>
 <body>
 <div id="app">
@@ -1779,7 +1787,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     /* Same size as the counters (9.5px), ink centre 1.5px farther from the middle than a counter's (6.1 off the line). */
     var mid = 6.1 + c.measureText('8').actualBoundingBoxAscent / 2 + 1.5;
     var m = c.measureText(String(semis)), y = (up ? -mid : mid - 0.5 /* bottom counters 0.5px higher */) + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    var st = el('text', { x: 0, y: (y * k).toFixed(2), class: 'semi', style: 'font-size:' + (9.5 * k).toFixed(2) + 'px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#121a29;stroke-width:' + (2.5 * k).toFixed(2) + 'px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;text-rendering:geometricPrecision' }, parent);
+    var st = el('text', { x: 0, y: (y * k).toFixed(2), class: 'semi', style: 'font-size:' + (9.5 * k).toFixed(2) + 'px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#26303f;stroke-width:' + (1.8 * k).toFixed(2) + 'px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;text-rendering:geometricPrecision' }, parent);
     st.textContent = String(semis);
     return st;
   }
@@ -2464,7 +2472,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           }
           var ct = el('text', {
             x: mlx + 1 /* every counter 1px right */, y: mly,
-            style: 'font-size:9.5px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#121a29;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke;text-anchor:' + mc.anchor + ';text-rendering:geometricPrecision' /* counters: 2px bigger (was 9.5), regular weight, body font, dark halo for legibility */
+            style: 'font-size:9.5px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#26303f;stroke-width:1.8px;stroke-linejoin:round;paint-order:stroke;text-anchor:' + mc.anchor + ';text-rendering:geometricPrecision' /* counters: 2px bigger (was 9.5), regular weight, body font, dark halo for legibility */
           }, inner);
           var numNode = document.createTextNode(mc.txt);
           ct.setAttribute('data-n', mc.txt); ct.setAttribute('data-anchor', mc.anchor);
@@ -2516,7 +2524,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var o = ctrPrev[k];
       if (ctrUsed[k] || glidFrom[Math.round(o.x) + ',' + Math.round(o.y)]) return;
       var gh = el('g', { transform: 'translate(' + o.x + ' ' + o.y + ')' }, ctrGhostG);
-      var gt = el('text', { x: o.tx, y: o.ty, style: 'font-size:9.5px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#121a29;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke;text-anchor:' + o.anchor + ';text-rendering:geometricPrecision' }, gh);
+      var gt = el('text', { x: o.tx, y: o.ty, style: 'font-size:9.5px;font-weight:600;font-family:var(--body);fill:#fff;stroke:#26303f;stroke-width:1.8px;stroke-linejoin:round;paint-order:stroke;text-anchor:' + o.anchor + ';text-rendering:geometricPrecision' }, gh);
       gt.textContent = o.txt;
       if (gt.animate) gt.animate([{ transform: 'translate(0px,0px)', opacity: 1 }, { transform: 'translate(' + (-o.tx * .85) + 'px,' + (-o.ty * .85) + 'px)', opacity: 1, offset: .8 }, { transform: 'translate(' + (-o.tx) + 'px,' + (-o.ty) + 'px)', opacity: 0 }], { duration: SLIDE_MS, easing: 'ease-in', fill: 'forwards' });
     });
@@ -3151,7 +3159,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         x: px + 1 /* every counter 1px right */, y: py, fill: '#fff',
         'text-anchor': anchor || 'middle', /* (the .ipath text rule would force middle, so it is repeated inline below) */
         /* counters: 2px bigger (was 9.5), regular weight, body font, dark halo for legibility (matches the icon-attached counters) */
-        style: 'text-anchor:' + (anchor || 'middle') + ';font-size:9.5px;font-weight:600;font-family:var(--body);stroke:#121a29;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke;text-rendering:geometricPrecision'
+        style: 'text-anchor:' + (anchor || 'middle') + ';font-size:9.5px;font-weight:600;font-family:var(--body);stroke:#26303f;stroke-width:1.8px;stroke-linejoin:round;paint-order:stroke;text-rendering:geometricPrecision'
       }, parent || layer);
       t.textContent = txt; numRec.push(t);
       if (false) { /* minus removed permanently: no vertical-line counter shows a sign. (was: a count that runs down from 12 carries a minus on the left of its number; the number stays exactly where it was */
@@ -4233,13 +4241,13 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
             var added = v.filter(function (x) { return x !== E.category(id); })[0];
             if (added) { ui.syncIv([added]); app.changed(); }
           }, { single: true }),
-          from ? targets.map(function (t, k) { return h('p', { style: 'margin-top:' + (k ? 6 : 14) + 'px' }, ui.explain(st.root, id, t.dir)); })
-               : h('p', { style: 'margin-top:14px' }, 'This interval does not fit on the neck from that root.'),
-          missing && h('p', { class: 'hint' }, missing),
-          from && h('div', { class: 'row' }, ui.btn('Play interval', function () {
+          from && h('div', { class: 'row', style: 'margin-top:14px' }, ui.btn('Play interval', function () {
             var seq = [];
             targets.forEach(function (t) { seq.push(E.midiAt(from.s, from.f), E.midiAt(t.s, t.f)); });
-            A.sequence(seq, 0.7); app.activity(); }, 'primary'))), help);
+            A.sequence(seq, 0.7); app.activity(); }, 'primary')),
+          from ? targets.map(function (t, k) { return h('p', { style: 'margin-top:' + (k ? 6 : 10) + 'px' }, ui.explain(st.root, id, t.dir)); })
+               : h('p', { style: 'margin-top:14px' }, 'This interval does not fit on the neck from that root.'),
+          missing && h('p', { class: 'hint' }, missing)), help);
         return;
       }
 
@@ -6614,6 +6622,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   .card.hasquiz.qt-card > .row.qt-row.qt-xf { transform: translateY(var(--qt-drop, 0px)); }
   .card.hasquiz.qt-card .keyiv > .keywheel-field > *, .card.hasquiz.qt-card .keyiv > .field.wide > :not(.ivtools) { translate: 0 var(--qt-kv, 0px); transition: translate .32s cubic-bezier(0, 0, .58, 1); } /* the key wheel and the interval buttons move together; the Reset / Clear / All roots stack stays put */
   .card.hasquiz.qt-card > .row.qt-row.qt-mg { margin-top: calc(4px + var(--qt-drop, 0px)) !important; }
+  /* A box that was just built (every click rebuilds the panel) takes its place at once instead of sliding in from 0. */
+  .card.hasquiz.qt-card.qt-nt .keyiv > .keywheel-field > *, .card.hasquiz.qt-card.qt-nt .keyiv > .field.wide > :not(.ivtools), .card.hasquiz.qt-card.qt-nt .ivtools.qt-tools { transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .card.hasquiz.qt-card .ivtools.qt-tools { transition: none; } }
 </style>
@@ -6628,10 +6638,10 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var tools = card.querySelector('.ivtools');
     if (tools) delCls(tools, 'qt-tools');
     Array.prototype.forEach.call(card.querySelectorAll(':scope > .row.qt-row'), function (r) { delCls(r, 'qt-row'); delCls(r, 'qt-xf'); delCls(r, 'qt-mg'); });
-    delCls(card, 'qt-card'); card._qtDrop = 0; card.style.removeProperty('--qt-kv');
+    delCls(card, 'qt-card'); delCls(card, 'qt-nt'); card._qtInit = false; card._qtDrop = 0; card.style.removeProperty('--qt-kv');
   }
-  function run() {
-    raf = 0;
+  function run() { raf = 0; pass(); pass(); } /* the second pass reads the layout the first one produced, so nothing is painted half-way */
+  function pass() {
     var z = parseFloat(getComputedStyle(panel).zoom) || 1;
     Array.prototype.forEach.call(panel.querySelectorAll('.card.hasquiz'), function (card) {
       var tools = card.querySelector('.ivtools'), btn = card.querySelector('.drill .startquiz');
@@ -6642,6 +6652,10 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       setVar(tools, '--qt-l', ((br.left - o.left) / z - op.clientLeft).toFixed(2) + 'px');
       setVar(tools, '--qt-t', ((br.bottom - o.top) / z - op.clientTop + GAP).toFixed(2) + 'px');
       setVar(tools, '--qt-w', (br.width / z).toFixed(2) + 'px');
+      if (!card._qtInit) { /* new box: place everything without animating, then allow animation again for later changes */
+        card._qtInit = true; addCls(card, 'qt-nt');
+        requestAnimationFrame(function () { requestAnimationFrame(function () { delCls(card, 'qt-nt'); }); });
+      }
       addCls(tools, 'qt-tools'); addCls(card, 'qt-card');
       /* The control rows that sit above the interval buttons. */
       var rows = [];
@@ -7015,6 +7029,42 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 @media (min-width: 1000px) and (min-height: 560px) { header { padding-left: 0; } }
 @media (min-width: 960px) and (min-height: 560px) { #panel#panel { padding-right: calc(16px + 168px / .82); } } /* the panel is zoomed .82: this is 168 real pixels, the menu's width, so the boxes' centre is the page's centre */
 </style>
+<script id="icon_label_snap_v1">
+/* Icon middle labels: every icon sits at its own fractional pixel position, so the same label (M3, P1...) was rasterised with a different outline on each icon.
+   Once icons stop moving, nudge each label (never the icon) by the sub-pixel remainder so its box starts on a whole device pixel: identical labels then render identically.
+   Measured in two phases (clear all, read all, write all) so it costs one layout, and run only after the board has been quiet for 90ms so glides are never touched mid-flight. */
+(function () {
+  'use strict';
+  var board = document.getElementById('board'), timer = 0, busy = false;
+  if (!board || !window.MutationObserver) return;
+  function isLabel(t) { return !t.hasAttribute('data-n') && !t.classList.contains('semi') && t.closest('g.mk'); }
+  function snap() {
+    var dpr = window.devicePixelRatio || 1, items = [];
+    var texts = board.querySelectorAll('g.mk text');
+    busy = true;
+    try {
+      Array.prototype.forEach.call(texts, function (t) { if (isLabel(t)) { t.style.removeProperty('translate'); items.push({ t: t }); } });
+      items.forEach(function (o) { /* read everything before writing anything */
+        var r = o.t.getBoundingClientRect(), m = o.t.getScreenCTM();
+        o.s = m && m.a ? Math.abs(m.a) : 1;
+        o.dx = Math.round(r.left * dpr) / dpr - r.left;
+        o.dy = Math.round(r.top * dpr) / dpr - r.top;
+        var mk = o.t.closest('g.mk'), cl = mk.classList;
+        o.base = cl.contains('root') ? 0 : (cl.contains('ghost') || cl.contains('ask')) ? -1 : -0.5; /* the stylesheet lifts interval labels 1px (translate: 0 -1px); the black ones inside interval icons sit 0.5px lower (-0.5); root squares sit as drawn */
+      });
+      items.forEach(function (o) {
+        if (!isFinite(o.dx) || !isFinite(o.dy)) return;
+        o.t.style.setProperty('translate', (o.dx / o.s).toFixed(3) + 'px ' + (o.base + o.dy / o.s).toFixed(3) + 'px');
+      });
+    } catch (e) { /* never let a cosmetic pass break the board */ }
+    setTimeout(function () { busy = false; }, 0); /* the observer callback for our own writes fires after this task */
+  }
+  function later() { if (busy) return; clearTimeout(timer); timer = setTimeout(snap, 90); }
+  new MutationObserver(later).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['transform', 'x', 'y'] });
+  window.addEventListener('resize', later);
+  later();
+})();
+</script>
 </body>
 </html>
 
