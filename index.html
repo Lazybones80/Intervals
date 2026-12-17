@@ -36,11 +36,12 @@ button:focus-visible, .btn:focus-visible { outline: none !important; border-colo
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 header { display: flex; align-items: center; gap: 8px; padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top, 0px)); }
 .brand { flex: 1; min-width: 0; }
-.brand h1 { margin: 0; font: 600 18px/1.1 var(--display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand h1 { margin: 0; padding-left: 68px; font: 600 23px/1.1 var(--display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* App icon in place of the small coloured square, bigger; it sits in the header without making the header taller. */
 .brand h1 { padding-block: 8px; margin-block: -8px; }
-.brand h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin: -7px 9px -7px 0; vertical-align: middle; border-radius: 7px; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAQKElEQVR42u2da4xV13XHf2vv+74zwzCYCDOE+AEGBqQaAy54sLFbgSrSxLVUFCmNipt+iL9UrmTnQ2LXNq7dWmpcyx9aWWpT2VGUD20UNa2SSnZrSoGa2EAtxQxgD9jm3Q4MzMy999zH2Xv1w7kzYJjHnTt3PNfMbOkgONJd7LPW2uvxX+ucBXNrbs3mJV9Q2jOxdDqI2gbSMrDFwr0CPXpz6usOCwstfKrNoqUSMR5/nYYIy5Yl5vWlM5lMyYqYL6RAVL0UEqVwIB4P6O0tjfHsboYEsMPCP43857d0rlruPQ8gbMDYFTjfqaLz0Iaespkw0k6QATBnwR0H3rXW7Ok7feTEWLyYbgFI9fKwJdbR2f8I4nei/iEjNhOpugedJqM5k45SBEHw6nKI7Ebljf6zXf9cZb6pWgGdTgEMmxvaF6/+moWnMPKboKj3gLpoA2JuMkdcZap6FEHEyvAjCge8yguXz37wi+t51GgBWMAtWrRsYSWW/CtgJ6qo9x4ZYfrNFvmMIxD1gIjYYWV7PeEr3z1//sOLw7yqVaNrWFtigJu/ZOWaik3uFmSnOudU1SNiQOwsYn5VccWCGFXvVZ0TkUfLJr67Y1FXV8T8HbZBJyByMPMXr9lkhJ+BLlJ1IUhsLo36zKEIRWxM4JwXfaT/TM+7tThnqeGE+PlfXrVavHlb0C+pelfV+Ll1oxCciLGKuYDzv91/oadnIp8gEwmnbUnX/JiyX2DlHPNrFYK1ih4Lhe7BMz1XxouOxvEBOwygcc8rImalqg/nmF+TVbeqLhQxK+OeVyLt32EmewIs4NoXr/5dK/zrnM2v3yd4/Fcvnz36y7EiIxlbMMsSHbcm3hEja1Wdvya2v/EYGYOIzC72quL9eOG+ehFr1Ov/9GfLm+jtLY9mhmJjRT0dnYmvi8ha9eMzX0QIgoAgCK7PWurKOFUVY6L/znuPiDQVveGVTqdJpVKojkVNjKrzYmJrO3KJr/XDT0eLikYRQJdWRfxtRMZNrUWEUqnE+vXr2dzdjWp1k/UeBgUxhqAYCTOdSkcZdhPR0wiRYN/+/Rw6dIhkMjmOEFBEFaN/DPx0hLfjOGEDu3zbwtV3omxR72Ui01MoFNjc3c3m7s0EQYAYU/exFmMIgoDN93Wz+b7uCehJxAmRMSU+OXqT2F/3ZjZ3d1MoFEZO15inwHtB2dK2cPWdsMtfz/PrTsAWA3t8LOYfNNamvQ9rCjtVlTffeotXXtpFvHUBoasPoY1ZS2XoEvq95wD46798boTeMIvVVP/mPAzbYGOgigiI1xEzOB69qewvMkGpGq2WOmNj6RjuQeDEMI/HMUGAsEFrNOdaNUUt2Syx1gUsWLAAV+cDWmu5CGQy6Whz19IzAqpIvow1Fs0k8Olo+yYIkUIZ5x2aTUSnwuv49Kawv5ZsFq++Vl8SGShhA/DDCZzwniqsKiuqWFPN59Wrxzk3ctW7nHMjNnWEnnokX0GMJbZlDXbLasyyRTAvYiwDAb73Auw5QmVfD+odmoqDG4PeFPfn1U/KcFV5uSLi7Z4xnbBECr0sgejiKbrTxi1rkIEiseWLSTzxdcw9dyDGoOUwMkMAC9qIrezEbl9L7PBJyi//C+FH52BepkmAO4h4uiwOvaWrvB4lE563tJxRpb0piinGoEMB8Y0rSL72GOaeO2GoiA4UoFiB0EVXsRLdGypi7rmT5GuPEd+4Ah0KIv8w0zlDZIfa5y0tZyaEIjKVlG2KMqIYpFgmftcSEi98E0nFYbAQOVtrIp8wHAUZuXp/sICk4iRe+Cbxu5YgxfJkLOl0SsFmKik7oQCapoBeTaCSTzyMtGUgKEOsBr2IWQjKSFuG5BMPR2GiNscjjcZbQ5MtGQ4r8yXim1cj6+6AoaA25l8rhKEAWXcH8c2rIV8CY5qyYtQwgM2IwVqLtfVbr+HfixGMCGZLFwbB17snIho2ELyRhu3PiJlkJDTNAhARCkFAOHSJSzDlRKeYK2ATMfT2hZGTrQfoE4HQobcvpNRrcLkClQbsLxy6RCEIak3Epl8A9pr0XL/3HJlMBq1TO0QMxWLAhrXrCBLCgvmfEpbKiJk8gCZGCEtlFty+lFXtXyFdVp58ahepVHpK+xuGXvbt34dtQIRlmFtfbB/gvCedTrNv//6GYS1Pfn8XNhbj0rIhbl30G4S5IAo1JxNEeSWWSXD+46Mc7b2MC0N+8BfPNmR/8v1dpNNpnPczL4BhMC6TTjcEa7kEpFoymMEi8nEf3G+rYaRMdlMQs8jHfSTLWXxbhnijsKp0urmccMOxIK84VfyeHvwfbqt/T0Q03IavgNcZwoK+YD5AIYKZs0kq+46gh05CazqKhmpdoYPWNHroJJV9RyCbBO+bsle1eZ2wCN57Si//HB0sQDpRmxBCB+kEOlig9PLPo7ptE9erm1cA6tFUgsqHZyg//RO0WIG2TISAOg9eIzuvGv19+H5bBi1WKD/9EyofnkFTiWob55wA6jDiHmlNUzlwnNJjr+EPn4DWFDIvA6l4BDnELKTi0b3WFP7wCUqPvUblwHGkNX21anazhqHTvpxHswnCk+dxf/L3xDd3jVqQcb0XcNcWZLKJq/WC2SCAhmJBVZs9Qs8B2RSo4vZ8AHuPEo5RkpRsApH4SElyVHpzWND4WEuxGL2OdS29G4ryuTGK8sFni/Jj0ZvDgsbBgtavWwcwAXYjV3MzHfljCvRmBgv6Avd7NvolNBktI5mlWNBTzwPwgxefnTZ6I+w2JkI6vIsuAGPB2Ch9qJo5nS1Y0EUglUpGm5tOelJ9qTHIR2XLVBaS1Zp5qQDFfJTEpbPR6VA/i7CgBvfx3NhnBBTzGGPJbNhGasM24ku7MNmF0bPk+6ic6qH43psUDr2N9w6Saaj+vpFY0Ozr+TcWcldI3raG9p1Pk1y9ERHQCiMvEtn5HSRuX0HmgUfIHjnAlTdeoPTJB9DSPssy4YY/rYEgR+buh1j4zI9Jrd6I5jw+59CyomH1Kmt0L+dJrd7Iwmd+TObuhyDINbzPaPYIQAyUApK3ddHx+KuYZDs+56o9RvZqj9FIr5EFa/A5h0m20/H4qyRv64JS0NA+o9kjAFWMscx/9Hlstg0tOaglK7YWLTlsto35jz6PMbahfUY3vQCiDleLBjky67aSWHU3PudrY/41QvA5T2LV3WTWbUWDXBSmzhosaKrYjTGoCKn124ia0+rRYEWMklq/DSPnIyR8NmFBU0nEgkIOMXFM53I0lPocqTFoKNjO5RQH+0g1Sx4wc1hQrfSKbLhnLSWbZGFpFWGJul7UExHCEnQsXcm98xO8t+c/Jng9aQbzgNn1wmqTYEF7q1hQsq2DUrk+jU0mDKXB/mnAgnYhYuhrNSxZfx9hQSddJ1ZVYknhf08d490P/ptUOjPBe8KfMxaUzaQwmVvItN7KwmR+0qdAgXwpSzm0ZNJJvNKwPqN0pgXND+DPfoRs3BQBbJN17t4jMYM7+xGplhCVdHOcACFSplIFbmlx/M2fnuTeZQMwiWYE1Sggfv/TNr7zUoJiGZJxxTeqj8d7VJXiwTfRR3ZS75fa1AvFg2/it6yJ8rXmiYKgUonx5390gd/f7uFiNcOQSai/h6XLL5G/Ihx2FtWwMfkXgDok3ULh0FuUj75PbMXd1SzY1ipFTIulfPR9CofeQn5nI3jXkDDUNOIRQyd0tFTYtMLjLlt8GIFbWq7xqoAPwV22bLpLWbzAU3aCNLIoIoL3jsuvP4PLDyJJC7WcLOeQpMXlB7n8+jMRMtrAPqPGZcKiqIK1egOsUutljVZ5oo0Pp9RDMk3pkx76X30cX7qCabHVHiN3tcdopNfIgfOYFosvXaH/1ccpfdITwdI3c2vitDaxeQ/pFgrv76bv+W9RPHIAaTGYFoskBIlVr4RE91oMxSMH6Hv+WxTe3w3plob3Gc2+eoB3kG6ldOoYfS/uJLPut2oryKRbr5Ysm1EAIqYh2ivVrFOEaewzctVSoxK89yalQ/8+ZklS0lnsNSXJpu0LCoI8lXDqdtt5KJXKFIue8mA/l1Smtc9opCg/mBu9KJ8PRqKppuwLMibCWx66fxOLSq1QzlU1TictREJlQUeaVe0r+XIly3ef2kVyyljQJPqMbgxgb6A31xc0bWtm3h6YsgC896RSKQ4ceIfFnUMsXmTQgp+0P1BVJGa41B9w9MIxzvd7Xn3p2absM2rSvqAM8djUFckaSCYTpFKQaOugo6P5+oyasi9I1TekVKpVgarStH1GN/U7YrNtmVE0WUDnaiqNd/IS8XYCE1RIlEJbyVTqSaFEohxH6jBFquC9RO9j64wGJtMEsUilEC+FE56AgU/jASIDMgnGx4zSn4tz8IRg233U5xSb3GUs2HbHex/D2UtCMqboTVLcjFpjZGDg03gw3gmovo7eW0G7ziHcdfXexI4zbkOe+rtFdC4usf62qCAzqXqAgcPH2njytRTf+LbeTMof8VA5B70Vrvle3CgmaIuFPSGqxzH2QTT0E/XhVb+HRioBFwZi/MFLS2jP5kcm2tSqIR64ks9y8dIF0gnwKphm7TOaFBakHrEGHx6nOvgI9oTjh6HCuwLf0Rp1WFUZygVo4SKDMc/F//OTt98CieQABP3kqvhLw97pKjSWXi6fJ51O1XrARVBUzK9qyAOib1q6mNtNSB4kO5EZGkYvt23dCkQfNVWt4/vMWsVagoDN3d0R7WrGORUsKGgwvXw+z7atW9m3f1+tT2W993kXc/95LY9HTtWNv3nWlAZ+djnd+qVuMWZZ9WvX434/OgyjExWLxbn6Be/6Mup4IsHJj09y6vTpiFlT+th24+nF4nFOnz7Fvv37uXjx4gQmTb0YKyhvXTlz7G/hWQN7dIJMuEcAnMg/xJDt42m/qpJMJjl48CB79+6dMqx1c32+vvoTFXHqfngtb8ei+dn7y5YlOoLEO8LcAIexlK+mAQ6qh/vPsQl6KqPp5rgjTOZ3rtpuML+YG2FSl4iGR5hsv3z26L8xxgiTsbTawQ57+ezRX6L6I2NiMWhQo84sYX7EM96ImL9jzMl6E42xkrYlXe1xlb1Al6qbG2NVo+aDHgmtvX/g1K8HqG+MVfSDwTM9/ep0hyIXRIytDuycW6OzzImYmCrn1MmOgVO/vjxRXDIRHO1hh+2/0NOD+IcFOSdi7Zw5GlPzraictcL2/gtHjkZh5/gf/q0xdKlOVlrU1SVW/lFEVnsXumroM9trCh5UxcQsqh+o029EIwxrG/I8xXG2oN7NjbONxPB6WdyTQ+eOXWIS42zrHug8v3PNV43qn80NdOYdr+7Fy2ePTftA589ER1wdaf57iH901o00x7wN/OjzHml+g18Y/tctnauWe88DCBswdgXOd6rovKaYxjE17jtBBsCcBXcc5FfWyn/1nT5y4nrzPFV4o97fDx85vR7KmNeXzmQyJds0UzkmDTd4KSRK4UA8HtDbWxrj2ZsmLDdRsWHHTZyo7bDV8e7SuAP2OZjOm8sRz625Nbcat/4fKptMgR2zXKUAAAAASUVORK5CYII=) center / contain no-repeat; }
-#where { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand { position: relative; } /* icon is placed against the brand block so it spans title and subtitle */
+.brand h1::before { content: ""; position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 56px; height: 56px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect x='5' y='5' width='86' height='86' rx='18' fill='%23121a29'/><g stroke='%237b8291' stroke-width='2' fill='none'><path d='M18 17V79M38 17V79M58 17V79M78 17V79'/><path d='M17 18H79M17 30H79M17 42H79M17 54H79M17 66H79M17 78H79'/></g><rect x='19.5' y='57' width='18' height='18' rx='3.5' fill='%23ffbf00'/><circle cx='48' cy='30' r='8.7' fill='%231fd1a8'/><circle cx='68' cy='54' r='8.7' fill='%232fb4ff'/></svg>") center / 100% 100% no-repeat; } /* vector icon: sharp at any zoom */
+#where { padding-left: 68px; font: 300 15px/1.2 var(--display); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header .btn { padding: 6px 10px; min-height: 36px; font-size: 13px; }
 header #chroma { flex: none; width: 60px; padding-inline: 0; text-align: center; white-space: nowrap; } /* one size for every face */
 header .lblcycle { min-height: 36px; box-sizing: border-box; }
@@ -447,7 +448,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 /* Header: buttons centred over the fretboard column, Settings alone at the far right. */
 @media (min-width: 1000px) and (min-height: 560px) {
   header { position: relative; justify-content: center; padding-left: 168px; padding-right: 0; }
-  header .brand { position: absolute; left: 16px; width: 150px; }
+  header .brand { position: absolute; left: 16px; width: max-content; }
   header .brand h1 { overflow: visible; text-overflow: clip; }
   .hright { position: absolute; right: 16px; display: flex; gap: 8px; }
 }
@@ -706,7 +707,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 .sf-how .sh-foot { text-align: center; padding-top: 4px; }
 /* Explore box title: floats at the top centre, like the other box's title, so nothing reflows; the Dot labels buttons sit below it. */
 #panel[data-sec="explore"] > section.card:first-of-type { position: relative; }
-#panel[data-sec="explore"] .card > h3.exp-title { position: absolute; top: 14px; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+#panel[data-sec="explore"] .card > h3.exp-title { position: absolute; top: 21px; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
 #panel[data-sec="explore"] .card > .row.fields > .field:first-child { flex: 0 0 100%; align-items: center; }
 .semiformula text { text-anchor: middle; dominant-baseline: central; }
 .semiformula .sf-ico { fill: none; stroke: var(--muted); stroke-width: 1; }
@@ -821,18 +822,16 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 .keyiv > .strwheel-field { display: contents; }
 .keyiv > .strwheel-field > .lbl { grid-column: 1; grid-row: 3; align-self: center; justify-self: center; white-space: nowrap; margin: 0; translate: 0 calc(-129px - 14px); } /* sits just above string 1, which is the top of the 258px column centred on the interval row */
 /* String Sets: the band above the Intervals row was sized for the notes shown on other tabs; here it is only room for the Intervals label, so the interval row, Reset/Clear and everything below move up. */
-#panel[data-sec="sets"] .keyiv { grid-template-rows: auto 50px var(--kw-h) calc(var(--kw-step) * 3); }
 .keyiv > .strwheel-field > .chips.vstack { grid-column: 1; grid-row: 2 / 5; align-self: center; }
 /* Strings column lines up with the Root column on the Vertical tab: label in the top row like "Root", string 1 right under it, and the whole column lifted so its top sits level with the top of that key changer. */
 .keyiv > .strwheel-field > .lbl { grid-row: 1; align-self: start; translate: 0 -99.4px; }
 .keyiv > .strwheel-field > .chips.vstack { align-self: start; translate: 0 -99.4px; }
 /* The label now fills the top row (17.4px, as on the other tabs), so the 50px band above the Intervals row gives that much up and the Intervals row stays put. The lift above is the gap between Vertical's top of key wheel and its Intervals row (17.4 + 132 = 149.4px) minus this tab's (17.4 + 32.6 = 50px). */
-#panel#panel[data-sec="sets"] .keyiv { grid-template-rows: auto 32.6px var(--kw-h) calc(var(--kw-step) * 3); }
 </style>
 <style id="sets_ivrow_v1">
 /* String Sets: Combinations + Move moved below the Intervals block, so the Intervals row (with the Strings column, which is paired to it) is dropped
    to the exact height it has on Locate / Horizontal / Vertical (168.39px under the box top). Only the key block's top margin changes; nothing else moves. */
-#panel#panel[data-sec="sets"] .keyiv { margin-top: calc(54.03px + var(--match-dy, 0px)); } /* --match-dy: live offset that puts this row level with the Vertical reference (set by followRef) */
+#panel#panel[data-sec="sets"] .keyiv { margin-top: calc(-45.37px + var(--match-dy, 0px)); } /* --match-dy: live offset that puts this row level with the Vertical reference (set by followRef) */
 </style>
 <style id="quizstats_oneline_v1">
 /* Idle quiz header, every box: Streak joins Accuracy / Answered / Avg time on the one row (it was forced onto a second row). */
@@ -872,20 +871,30 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 <style id="sets_btnrow_v1">
 /* String Sets: the set buttons (6-5-4 ... 3-2-1) sit level with string button 1 in the Strings column, with a "String Sets" label above them in the same font and at the same height as the "Strings" label. The row keeps its box, so nothing else moves. */
 #panel[data-sec="sets"] .setsrow { position: relative; }
-#panel[data-sec="sets"] .setsrow > button { translate: 0 calc(31.3px + var(--match-dy, 0px)); }
-#panel[data-sec="sets"] .setsrow > .setslbl { position: absolute; left: 50%; top: calc(9.9px + var(--match-dy, 0px)); translate: -50% 0; white-space: nowrap; margin: 0; }
+#panel[data-sec="sets"] .setsrow > button { translate: 0 calc(5.3px + var(--match-dy, 0px)); } /* raised 26px: level with the control labels and buttons on the other pages */
+#panel[data-sec="sets"] .setsrow > .setslbl { position: absolute; left: 50%; top: calc(-16.1px + var(--match-dy, 0px)); translate: -50% 0; white-space: nowrap; margin: 0; }
 </style>
 <style id="chords_layout">
-/* A flat key row has no wheel to animate: no slide or fade when the page redraws (e.g. after clicking Voicings). */
-#panel .keywheel-field.kw-flat .keywheel .chip.kw { transition: border-color .15s, background .15s, box-shadow .15s, color .15s !important; }
-/* Chords: the Root key row sits exactly where the interval row sits on String Sets / Vertical (same x and y from the card's top-left; 12 tiles of 44px with 6px gaps).
-   Measured offsets: +30px across (the interval row sits right of the card centre by half of the 44px key column + 16px gap) and +23.51px down. */
-#panel[data-sec="chords"] .keywheel-field.kw-flat { margin-top: calc(33.51px + var(--match-dy, 0px)); translate: 30px 0; }
-#panel[data-sec="chords"] .cd-fields, #panel[data-sec="chords"] .cd-btns, #panel[data-sec="chords"] .cd-read { translate: 30px 0; } /* one centre line with the key row */
+/* Chords and Apply: the key wheel is the same vertical wheel as on Vertical / String Sets, at the same spot in the box (same x, and the chosen key level with Vertical's interval row).
+   The box's own controls (title, selects, buttons, readout) sit in the column to its right (the grid itself is the shared .keyiv one, so the wheel lands at the same x). */
+.keyiv.kv-side { grid-template-rows: 17.4px calc(var(--kw-step) * 3) var(--kw-h) calc(var(--kw-step) * 3) auto; }
+.keyiv.kv-side > .kv-main { grid-column: 2; grid-row: 1 / 6; align-self: start; min-width: 0; }
+.keyiv.kv-side > .kv-main > :first-child { margin-top: 0; }
+.keyiv.kv-side > .kv-main > h3 { margin-top: 0; }
+/* The label may be wider than the wheel (\"Key / root\"); it must not widen the wheel's column, or the wheel would sit off Vertical's spot. */
+#panel[data-sec="chords"] .keyiv > .keywheel-field > .lbl, #panel[data-sec="apply"] .keyiv > .keywheel-field > .lbl { width: 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; }
+/* Chord tones sits in its own box beside the main one: the table fills that box, left-aligned, and wraps its text instead of scrolling or clipping. */
+#panel[data-sec="chords"] .card.keep > .tablewrap { display: block; overflow-x: visible; }
+#panel[data-sec="chords"] .card.keep > .tablewrap > table.facts { width: 100%; margin: 0; font-size: 12px; }
+#panel[data-sec="chords"] .card.keep > .tablewrap > table.facts th, #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td { text-align: left; padding-left: 0; padding-right: 8px; white-space: normal; }
+#panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:first-child, #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(3), #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(4), #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(5) { white-space: nowrap; }
 #panel[data-sec="chords"] .cd-fields { margin-bottom: 0; }
-#panel[data-sec="chords"] .cd-btns { margin-top: 33.51px; } /* same gap as above the Root label */
-#panel[data-sec="chords"] .cd-read { margin-top: 33.51px; text-align: center; }
+#panel[data-sec="chords"] .cd-btns { margin-top: 30px; justify-content: center; gap: 22px; }
+#panel[data-sec="chords"] .cd-btns .btn { min-width: 110px; }
+#panel[data-sec="chords"] .cd-read { margin-top: 26px; text-align: center; }
 #panel[data-sec="chords"] .cd-read .readout { margin: 0; }
+#panel[data-sec="chords"] .cd-read, #panel[data-sec="chords"] .cd-read .readout { box-sizing: border-box; width: 100%; max-width: 100%; margin-left: auto; margin-right: auto; text-align: center; text-wrap: balance; overflow-wrap: anywhere; } /* the info line always wraps and centres on the same axis as the title, chord formula and buttons */
+#panel[data-sec="chords"] section.card > .keyiv { margin-top: calc(10px + var(--match-dy, 0px)); } /* --match-dy: live offset that puts the chosen key level with the Vertical reference (set by followRef) */
 </style>
 <style id="hm_quiz_right">
 /* Heat Map: the Quiz list sits in the box's top-right corner, with the "Quiz" label on its right. */
@@ -954,9 +963,9 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 }
 /* roman-numeral bracket over the interval chips: the panel's ruler at the same scale (line 6px above the tiles, 4.5px ticks, 11px numerals) */
 #hiv .hruler { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: none; stroke: var(--muted); stroke-width: 1; }
-#hiv .hruler .hnum { fill: var(--muted); stroke: none; font: 600 11px/1 system-ui, sans-serif; letter-spacing: .02em; }
+#hiv .hruler .hnum { fill: var(--muted); stroke: none; font: 600 9px/1 system-ui, sans-serif; letter-spacing: .02em; } /* roman numerals match the semitone numbers (9px) */
 #hiv .hruler .hsemi { font-size: 9px; font-weight: 600; fill: var(--muted); } /* semitone count under each chip */
-#hiv .hruler .hstep { font-size: 10.5px; font-weight: 700; } /* W / H letters under the lower bracket */
+#hiv .hruler .hstep { font-size: 9px; font-weight: 600; } /* W / H letters under the lower bracket: same size and weight as the semitone numbers */
 /* the key: always lit, a touch wider, and set apart from the intervals by a little extra space */
 #hiv .hchip.hroot { flex: 0 0 32px; max-width: none; width: 32px; margin-right: 6px; }
 </style>
@@ -2347,7 +2356,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
                   var vStr = String(v), eGap = pTr + 3; /* same gap for one and two digits */
                   /* Same run, same colour: when this leg is red/blue (crossed G-B, corner not on a root), its number at the icon end matches the leg and its corner number. */
                   var legCol = (pCross && !pRootAt[d.s + ':' + rf]) ? (up ? CROSS_UP : CROSS_DOWN) : '';
-                  var sItem = { sign: d.f > rf ? '+' : '\u2212' /* up the neck (+) or down the neck (\u2212) from the root's fret */, way: E.midiAt(d.s, d.f) > E.midiAt(rs, rf) ? 'up' : 'down', dist: Math.abs(d.f - rf) + Math.abs(d.s - rs), lx: -dir * eGap, ly: endLy, txt: String(Math.abs(d.f - rf)) /* fret count from the root's fret, not the semitone count */, anchor: dir > 0 ? 'end' : 'start', vx: -dir, vy: (cfg.pathDir || 'up') === 'up' ? 1 : (d.s !== rs ? (rs < d.s ? -1 : 1) /* a bent path: the count sits on the side of the horizontal line its root is on (root above the line: above it; root below: below) */ : (diff < 0 ? 1 : -1)), /* same side of the line as the root square's own number: a 0 sits in the square's top corner, so the count sits above the line; a 12 sits in the bottom corner, so below */ col: legCol };
+                  var sItem = { sign: d.f > rf ? '+' : '\u2212' /* up the neck (+) or down the neck (\u2212) from the root's fret */, way: E.midiAt(d.s, d.f) > E.midiAt(rs, rf) ? 'up' : 'down', dist: Math.abs(d.f - rf) + Math.abs(d.s - rs), lx: -dir * eGap, ly: endLy, txt: String(Math.abs(d.f - rf)) /* fret count from the root's fret, not the semitone count */, anchor: dir > 0 ? 'end' : 'start', vx: -dir, vy: d.s === rs && (cfg.pathDir || 'up') === 'up' ? -1 : (d.s !== rs ? (rs < d.s ? -1 : 1) /* a bent path: the count sits on the side of the horizontal line its root is on (root above the line: above it; root below: below) */ : (diff < 0 ? 1 : -1)), /* same side of the line as the root square's own number: a 0 sits in the square's top corner, so the count sits above the line; a 12 sits in the bottom corner, so below */ col: legCol };
                   rawCounters[dk].push(sItem); /* a line that reaches the octave keeps its fret count, beside the root square */
                 } else if (d.s !== rs && !(Math.abs(d.s - rs) === 2 && !pRootAt[pKey(d)] && !pRootAt[(rs + (d.s < rs ? -1 : 1)) + ':' + rf] && !(((cfg.pathDir || 'up') === 'up' && d.s > rs) || ((cfg.pathDir || 'up') === 'down' && d.s < rs)) && !pList.some(function (o) { return o.r.s === rs && o.r.f === rf && o.t.f !== rf && (o.t.s - rs) * (d.s - rs) > 0; })) && !(Math.abs(d.s - rs) === 1 && !pRootAt[pKey(d)] && !(((cfg.pathDir || 'up') === 'up' && d.s > rs) || ((cfg.pathDir || 'up') === 'down' && d.s < rs))) && !(Math.abs(d.s - rs) === 1 && pList.some(function (o) { return o.r.s === rs && o.r.f === rf && o.t.f !== rf && (o.t.s - rs) * (d.s - rs) > 0; }))) { /* straight up/down links get a counter too, even one string away (unless a bent path runs through it: its count then sits by the root square) */
                   /* Straight-up/down link: its number sits exactly where the mirror image of the left-hand side counter would be, right of the icon beside the string. */
@@ -2376,14 +2385,6 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           /* Rule: a counter always sits on the side of the dashed line the root is on (root above the line: above it; root below or on the line: below it).
              Counters from different sides never merge. */
           var below = { L: 0, R: 0 }, above = { L: 0, R: 0 };
-          /* Counters on strings 2 to 6 go above the line, 1st string counters below it, unless that spot on the same side is already taken. */
-          var edge = 'U'; /* every string, the 1st included, prefers the row above its dashed line */
-          /* Open string with a number from each side: the line to the root on screen (minus) takes the preferred row, level with that root's own number. */
-          if (dk.split(':')[1] === '0') { var onK = order.filter(function (k) { return groups[k].sign === '\u2212'; })[0], offK = order.filter(function (k) { return groups[k].sign === '+'; })[0]; if (onK && offK) { groups[onK].vo = edge; groups[offK].vo = edge === 'U' ? 'D' : 'U'; } }
-          order.forEach(function (gk) {
-            var c = groups[gk];
-            if (c.sign && c.vo !== edge && !order.some(function (o) { return o !== gk && groups[o].side === c.side && groups[o].vo === edge; })) c.vo = edge;
-          });
           endCounters[dk] = order.map(function (gk) {
             var g = groups[gk];
             if (g.vo === 'U') { g.ly = -7.5 - above[g.side] * 10; above[g.side]++; }
@@ -2526,7 +2527,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
               cT.textContent = mc.txt; cT.setAttribute('data-sq', ctrSpot); cT.setAttribute('data-n', mc.txt);
               return;
             }
-            var top = mc.vline ? mc.ly < 0 /* vertical line: the corner it leaves from */ : true /* sideways line: same row as its dashed line's counter (above, on every string) */, right = mc.anchor === 'start', spot = (top ? 'T' : 'B') + (right ? 'R' : 'L');
+            var top = mc.vline ? mc.ly < 0 /* vertical line: the corner it leaves from */ : mc.sign ? mc.ly < 0 : true /* sideways line: same row as its dashed line's counter */, right = mc.anchor === 'start', spot = (top ? 'T' : 'B') + (right ? 'R' : 'L');
             /* 0s are usually up and 12s down, but either may use the other row when its line calls for it; a different number already in the corner sends this one to the other row. */
             if (inCorner[spot] && inCorner[spot] !== mc.txt) { top = !top; spot = (top ? 'T' : 'B') + (right ? 'R' : 'L'); }
             if (inCorner[spot]) return;
@@ -2661,7 +2662,14 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     /* Everything right of the last fret line is covered in the neck colour: icons past fret 12 glide in and out from under it instead of flashing. */
     if (st.beyond && width > nut + cw * frets + 1) el('rect', { x: nut + cw * frets + 1, y: top - 2, width: width - (nut + cw * frets + 1), height: rh * 6 + 4, class: 'outside', style: 'pointer-events:none' }, svg);
     /* Notes before the nut (frets -1 and down) are kept off the left edge the same way: a note that enters at the open string or the first fret slides in from there. */
-    if (st.before) el('rect', { x: 0, y: top - 2, width: Math.max(0, x(0) - r - 5), height: rh * 6 + 4, class: 'outside', style: 'pointer-events:none' }, svg);
+    if (st.before) {
+      /* The cover is cut along each string row, so the dashed lines there keep their full colour. */
+      var preW = Math.max(0, x(0) - r - 5), preId = 'preCover' + (IT.__preN = (IT.__preN || 0) + 1);
+      var preMask = el('mask', { id: preId, maskUnits: 'userSpaceOnUse', x: 0, y: top - 2, width: preW, height: rh * 6 + 4 }, svg);
+      el('rect', { x: 0, y: top - 2, width: preW, height: rh * 6 + 4, style: 'fill:#fff;stroke:none' }, preMask);
+      E.STRINGS.forEach(function (s) { el('rect', { x: 0, y: y(s) - 1.5, width: preW, height: 3, style: 'fill:#000;stroke:none' }, preMask); });
+      el('rect', { x: 0, y: top - 2, width: preW, height: rh * 6 + 4, class: 'outside', mask: 'url(#' + preId + ')', style: 'pointer-events:none' }, svg);
+    }
     this.seen = nowSeen;
 
 
@@ -3407,7 +3415,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 
       var upCross = t.s < rs;
       var upModeC = (cfg.pathDir || 'up') === 'up'; /* Up mode: corner numbers always sit below the horizontal line */
-      var under = t.s === 1; /* number below the horizontal line; edge strings keep it on the neck's inner side as asked */
+      var under = upCross; /* the number sits on the side of the horizontal line its root is on (root lower on the neck: below; higher: above) */
       var cornerOnRoot = !!isRootAt[t.s + ':' + rf];
       if (t.s !== rs && t.f !== rf && !cornerOnRoot) {
         var cx = g.wheel ? X(rf) : L.rp.x; /* wheel move: counters sit on the fixed vertical line, not on a gliding icon */
@@ -3551,7 +3559,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         if (isDotAt[k2 + ':' + rf] || isRootAt[k2 + ':' + rf]) continue;
         var txt = String(k2 === t.s ? L.corner : wrap12(vraw)), im = ink(txt), ty2 = g.y(k2), ny, nx;
         if (Math.abs(k2 - rs) === 1 && k2 !== t.s) ny = up ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc; /* first string: same row as the numbers beside the root square */
-        else ny = k2 === 1 ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc; /* corner row */
+        else ny = (k2 === t.s ? up : k2 === 1) ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc; /* corner row: on the root's side of the horizontal line */
         nx = alignX(txt, cx, toRight, !up, rW, -0.5);
         if (!toRight) nx = Math.max(nx, g.nut + 9 + txt.length * 4.7);
         var dup = numRec.some(function (e) { return e.textContent === txt && Math.abs(parseFloat(e.getAttribute('x')) - (nx + 1)) < 2.5 && Math.abs(parseFloat(e.getAttribute('y')) - ny) < 2.5; });
@@ -3684,12 +3692,25 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     return h('button', Object.assign({ type: 'button', class: 'btn ' + (cls || ''), onclick: onclick }, extra || {}), label);
   };
   /* Segmented control. options: [[value,label]] */
+  /* Every Direction control shows triangles; Both is the pair, one over the other. The word stays as hover text and for screen readers. */
+  var DIR_WORDS = { up: ['Ascending', 'Above'], down: ['Descending', 'Below'], both: ['Both', 'Both'] };
+  var DIR_ICONS = { up: '<polygon points="5,4.5 10,12.5 0,12.5"/>', down: '<polygon points="0,4.5 10,4.5 5,12.5"/>', both: '<polygon points="5,0 10,8 0,8"/><polygon points="0,9 10,9 5,17"/>' };
   ui.seg = function (label, options, value, onchange) {
-    return h('div', { class: 'field' }, label && h('span', { class: 'lbl' }, label),
+    var field = (function () { return h('div', { class: 'field' }, label && h('span', { class: 'lbl' }, label),
       h('div', { class: 'seg', role: 'group', 'aria-label': label || '' }, options.map(function (o) {
         return h('button', { type: 'button', class: o[0] === value ? 'on' : '', 'aria-pressed': String(o[0] === value),
           onclick: function () { onchange(o[0]); } }, o[1]);
       })));
+    })();
+    if (label === 'Direction') {
+      field.querySelector('.seg').classList.add('dirseg');
+      Array.prototype.forEach.call(field.querySelectorAll('button'), function (b, i) {
+        var key = options[i][0], word = DIR_WORDS[key][options[i][1] === 'Ascending' || options[i][1] === 'Descending' ? 0 : 1];
+        b.title = word; b.setAttribute('aria-label', word);
+        b.innerHTML = '<svg viewBox="0 0 10 17" width="11" height="18" fill="currentColor" aria-hidden="true">' + DIR_ICONS[key] + '</svg>';
+      });
+    }
+    return field;
   };
   ui.select = function (id, label, options, value, onchange) {
     var sel = h('select', { id: id, onchange: function () { onchange(sel.value); } },
@@ -3900,7 +3921,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 
   ui.facts = function (rootName, ids, dir, opts) {
     dir = dir || 1; var short = !!(opts && opts.short); /* short: interval column shows P1, m3, M3, P4... instead of the full name */
-    return h('div', { class: 'tablewrap' }, h('table', { class: 'facts' },
+    return h('div', { class: 'tablewrap' }, h('table', { class: 'facts f6' },
       h('thead', null, h('tr', null, ['Abbr.','Interval','Semitones','Note','Degree','Relation to ' + E.pretty(rootName)].map(function (t) { return h('th', null, t); }))),
       h('tbody', null, ids.map(function (id) {
         var i = E.INTERVALS[id], n = E.noteName(E.transpose(rootName, id, dir));
@@ -4375,12 +4396,16 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       ui.fill(app.panel,
         ui.card(null, drill.node),
         ui.card('Exercise',
-          h('div', { class: 'row fields' },
-            ui.seg('Task', [['int','Intervals'],['roots','Find roots']], findingRoots ? 'roots' : 'int', function (v) { loc.kind = v; app.preset = null; app.refresh(); }),
+          (function (row) {
+            /* Locate: narrower controls. */
+            row.classList.add('loc-fields');
+            return row;
+          })(h('div', { class: 'row fields' },
+            ui.seg('Task', [['int','Intervals'],['roots','Roots']], findingRoots ? 'roots' : 'int', function (v) { loc.kind = v; app.preset = null; app.refresh(); }),
             ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
-            ui.seg('Difficulty', [['anywhere','Any octave'],['exact','Exact pitch']], st.difficulty, function (v) { st.difficulty = v; app.changed(); }),
+            ui.seg('Difficulty', [['anywhere','Octave'],['exact','Pitch']], st.difficulty, function (v) { st.difficulty = v; app.changed(); }),
             ui.rootPicker('Root', st.root, function (v) {
-              st.randomRoot = false; st.root = v; app.changed(); })),
+              st.randomRoot = false; st.root = v; app.changed(); }))),
           !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
           preset.intervals && h('p', { class: 'hint' }, 'Daily block: ' + preset.intervals.map(function (i) { return E.INTERVALS[i].name; }).join(', ') + '.' +
             ((preset.review && preset.review.length) ? ' Mixed with review of ' + preset.review.map(function (i) { return E.INTERVALS[i].abbr; }).join(' ') + ' from earlier groups.' : ''))),
@@ -4414,10 +4439,11 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var st = S.settings, preset = app.preset || {}, mode = hz.mode === 'quiz' ? 'sequence' : hz.mode;
       var hi = Math.min(st.fretMax, st.frets);
       var head = h('div', { class: 'row fields' },
-        ui.seg('Mode', [['sequence','Major scale'],['single','One interval']], mode, function (v) { hz.mode = v; app.preset = null; app.refresh(); }),
-        ui.select('hz-string', 'String', E.STRINGS.map(function (s) { return [String(s), s + (s === 6 ? ' (low E)' : s === 1 ? ' (high E)' : '')]; }), String(hz.string), function (v) { hz.string = +v; app.refresh(); }),
+        ui.seg('Mode', [['sequence','Scale'],['single','Interval']], mode, function (v) { hz.mode = v; app.preset = null; app.refresh(); }),
+        ui.select('hz-string', 'String', E.STRINGS.map(function (s) { return [String(s), String(s)]; }), String(hz.string), function (v) { hz.string = +v; app.refresh(); }),
         ui.seg('Direction', [['up','Ascending'],['down','Descending'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
         ui.rootPicker('Root', st.root, function (v) { st.root = v; app.changed(); }));
+      head.classList.add('hz-fields');
       var help = ui.help('Why train along one string', [
         'On a single string, one fret is one semitone, so you can see interval size as distance.',
         'Say the interval name aloud as you play each note.']);
@@ -4567,8 +4593,30 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     return node;
   }
 
-  var vt = { from: 0, to: 0, shapesOpen: true };
+  var vt = { from: 0, to: [], shapesOpen: true }; /* to: picked target strings, empty = Any */
   var stringOpts = [['0','Any']].concat(E.STRINGS.map(function (s) { return [String(s), String(s)]; }));
+  /* Target string menu: looks like the other dropdowns, stays open so several strings can be ticked. "Any" clears the ticks. */
+  var closeTargetMenu = function () {
+    vt.menu = false;
+    Array.prototype.forEach.call(document.querySelectorAll('.tsmenu'), function (m) { m.hidden = true; m.previousSibling.setAttribute('aria-expanded', 'false'); });
+  };
+  document.addEventListener('pointerdown', function (e) { if (vt.menu && !e.target.closest('.tspick')) closeTargetMenu(); }, true);
+  document.addEventListener('keydown', function (e) { if (vt.menu && e.key === 'Escape') closeTargetMenu(); });
+  function targetPicker(picked, onchange, id) {
+    id = id || 'vt-to';
+    var list = h('div', { class: 'tsmenu', role: 'group', 'aria-label': 'Target string' }, stringOpts.map(function (o) {
+      var v = +o[0], on = v ? picked.indexOf(v) >= 0 : !picked.length;
+      return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: function () {
+        vt.menu = true; /* survives the panel redraw, so the menu stays open */
+        onchange(!v ? [] : on ? picked.filter(function (x) { return x !== v; }) : picked.concat([v]).sort(function (x, y) { return y - x; }));
+      } }, h('span', null, on ? '\u2713' : ''), o[1]);
+    }));
+    list.hidden = !(vt.menu && id === 'vt-to');
+    var btn = h('button', { type: 'button', id: id, class: 'tsbtn', 'aria-expanded': String(!list.hidden), onclick: function () {
+      vt.menu = list.hidden; list.hidden = !vt.menu; btn.setAttribute('aria-expanded', String(vt.menu));
+    } }, picked.length ? picked.join(', ') : 'Any');
+    return h('div', { class: 'field tspick' }, h('span', { class: 'lbl' }, 'Target string'), btn, list);
+  }
   sections.vertical = {
     title: 'Vertical Training', short: 'Vertical',
     mount: function (app) {
@@ -4576,7 +4624,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var shapes = shapesHelp();
       var drill = ui.Drill(app, { section: 'vertical',
         preview: function () {
-          var from = vt.from && !preset.kind ? [vt.from] : E.STRINGS, to = vt.to && !preset.kind ? [vt.to] : E.STRINGS;
+          var from = vt.from && !preset.kind ? [vt.from] : E.STRINGS, to = vt.to.length && !preset.kind ? vt.to : E.STRINGS;
           var pv = ui.preview(st.randomRoot ? null : st.root, from);
           pv.strings = from.concat(to.filter(function (x) { return from.indexOf(x) < 0; }));
           return pv;
@@ -4584,7 +4632,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         make: function (prev) {
         var cfg = { section: 'vertical', relation: 'different', mode: 'exact',
           rootStrings: vt.from && !preset.kind ? [vt.from] : E.STRINGS,
-          targetStrings: vt.to && !preset.kind ? [vt.to] : E.STRINGS };
+          targetStrings: vt.to.length && !preset.kind ? vt.to.slice() : E.STRINGS };
         if (preset.intervals) cfg.intervals = preset.intervals;
         var q = ui.intervalQuestion(cfg, prev);
         return q;
@@ -4593,7 +4641,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         ui.card('Exercise',
           h('div', { class: 'row fields' },
             ui.select('vt-from', 'Root string', stringOpts, String(vt.from), function (v) { vt.from = +v; app.preset = null; app.refresh(); }),
-            ui.select('vt-to', 'Target string', stringOpts, String(vt.to), function (v) { vt.to = +v; app.preset = null; app.refresh(); }),
+            targetPicker(vt.to, function (list) { vt.to = list; app.preset = null; app.refresh(); }),
             ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
             ui.rootPicker('Root', st.root, function (v) {
               st.randomRoot = false; st.root = v; app.changed(); })),
@@ -4692,29 +4740,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         ui.card(null,
           btnRow,
           ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
-          (function () {
-            /* Vertical column, string 1 (high E) at the top down to string 6 (low E), like the key buttons. */
-            var node = ui.chips('Strings', [1,2,3,4,5,6].map(function (s) { return [s, String(s)]; }), ss.set, function (v) {
-              ss.set = v.sort(function (a, b) { return b - a; }); app.refresh(); });
-            node.querySelector('.chips').classList.add('vstack');
-            node.classList.remove('wide'); node.classList.add('strwheel-field'); /* paired to the left of the Intervals row, like the key buttons */
-            /* Wheel over the column: the whole chosen pattern moves one string at a time (down = toward string 6, up = toward string 1), keeping its shape. Stops at both ends, no wrapping. */
-            node.addEventListener('wheel', function (e) {
-              if (e.ctrlKey || !e.deltaY) return;
-              e.preventDefault(); e.stopPropagation();
-              var now = Date.now(); if (now - ssLastTick < 40) return; ssLastTick = now;
-              var dir = e.deltaY > 0 ? 1 : -1;
-              var moved = ss.set.map(function (n) { return n + dir; });
-              if (moved.some(function (n) { return n < 1 || n > 6; })) return;
-              ss.set = moved.sort(function (a, b) { return b - a; });
-              Array.prototype.forEach.call(node.querySelectorAll('.chip'), function (b) {
-                var on = ss.set.indexOf(Number(b.textContent)) >= 0;
-                b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-              });
-              clearTimeout(ssIdleT); ssIdleT = setTimeout(function () { app.refresh(); }, 120);
-            }, { passive: false });
-            return node;
-          })(),
+          ui.rootPicker('Root', st.root, function (v) { st.randomRoot = false; st.root = v; app.changed(); }),
           /* Combinations + Move now sit below the Intervals block (recenterOverIntervals centres them under Reset/Clear). */
           h('div', { class: 'row fields' },
             selField,
@@ -4751,7 +4777,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         }
         var vrow = h('div', { class: 'row fields' },
           ui.select('vt-probe-from', 'Root string', stringOpts, '0', function () {}),
-          ui.select('vt-probe-to', 'Target string', stringOpts, '0', function () {}),
+          targetPicker([], function () {}, 'vt-probe-to'),
           ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function () {}),
           ui.rootPicker('Root', st.root, function () {}));
         vrow.style.height = 'auto'; /* the String Sets fixed-height rule must not apply to the copy */
@@ -5074,7 +5100,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           h('div', { class: 'row fields cd-fields' },
             ui.select('cc-type', 'Chord', Object.keys(E.CHORDS).map(function (k) { return [k, E.CHORDS[k].name]; }), cc.type, function (v) { cc.type = v; cc.i = 0; app.refresh(); }),
             ui.seg('Show', [['all','All chord tones'],['voicing','Voicings']], cc.view, function (v) { cc.view = v; cc.i = 0; app.refresh(); })),
-          (function () { var kf = ui.rootPicker('Root', st.root, function (v) { st.root = v; cc.i = 0; app.changed(); }); kf.classList.add('kw-flat'); /* flat from the first paint, so the tiles never flash in the vertical-wheel layout */ return kf; })(),
+          ui.rootPicker('Root', st.root, function (v) { st.root = v; cc.i = 0; app.changed(); }),
           h('div', { class: 'row cd-btns' },
             ui.btn('Strum', function () { A.stop(); A.strum(midis()); app.activity(); }, 'primary'),
             ui.btn('Arpeggio', function () { A.sequence(midis(), 0.4); app.activity(); })),
@@ -5093,7 +5119,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
             : h('p', null, 'No playable voicing here. Try another string set, inversion or a wider fret range.')),
           null),
         ui.card(null, quizBox),
-        ui.card('Chord tones', ui.facts(st.root, ch.formula)),
+        (function () { var ct = ui.card('Chord tones', ui.facts(st.root, ch.formula)); ct.classList.add('keep'); /* stays its own box, beside the main one */ return ct; })(),
         ui.help('Inversions and voicings', [
           'The inversion is decided by the lowest note: root (root position), 3rd or its substitute (1st), 5th (2nd), 7th (3rd).',
           'Voicings listed here use every chord tone, one note per string, within a four-fret stretch.']));
@@ -5611,11 +5637,11 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           ui.btn(st.sec ? 'Resume' : 'Start', function () { launch(app, b); }, 'primary mini'),
           ui.btn('✕', function () { routine.splice(k, 1); app.changed(); }, 'mini quiet', { 'aria-label': 'Remove ' + b.title }));
       }));
-      var add = { kind: 'intervals', ids: ['b7','2'], min: 5 }, note = lastAdd && lastAdd.text; lastAdd0 = lastAdd; 
+      var add = { kind: 'roots', ids: ['b7','2'], min: 5 }, note = lastAdd && lastAdd.text; lastAdd0 = lastAdd; 
       var addBox = h('div');
       function renderAdd() {
         ui.fill(addBox, h('div', { class: 'row fields' },
-          ui.select('add-kind', 'Add a block', Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; }), add.kind, function (v) { add.kind = v; renderAdd(); }),
+          ui.select('add-kind', 'Add a block', Object.keys(KINDS).filter(function (k) { return k !== 'intervals'; }).map(function (k) { return [k, KINDS[k]]; }), add.kind, function (v) { add.kind = v; renderAdd(); }),
           h('label', { class: 'field', for: 'add-min' }, h('span', { class: 'lbl' }, 'Minutes'),
             h('input', { type: 'number', min: 1, max: 60, value: add.min, id: 'add-min', inputmode: 'numeric', 'aria-label': 'Minutes for the new block', style: 'width:72px;text-align:center',
               onchange: function () { add.min = Math.max(1, Math.min(60, Math.round(+this.value) || 5)); this.value = add.min; } })),
@@ -5632,7 +5658,6 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
             if (noIv) { b.disabled = true; b.style.opacity = '.45'; b.style.cursor = 'not-allowed'; }
             return b;
           })()),
-          add.kind === 'intervals' && ui.intervalChips('Its intervals', add.ids, function (v) { add.ids = v; renderAdd(); }, { defaults: ['b7','2'] }),
           note && h('p', { class: 'verdict good', role: 'status' }, note));
       }
       renderAdd();
@@ -6013,6 +6038,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
      Vertical and String Sets are the reference. Their main box height and the top of the Root and Interval rows are measured
      (a silent, synchronous render of each), then Explore, Locate, Horizontal, Vertical and String Sets are nudged to match. */
   var ALIGN = { explore: 1, locate: 1, horizontal: 1, vertical: 1, sets: 1 };
+  var SIDE = { chords: 1, apply: 1 }; /* key wheel with the box's controls beside it instead of an interval row */
   var FOLLOW = { sets: 1, chords: 1, apply: 1 }; /* String Sets, Chords and Apply > Melody: their interval / key row is held level with Vertical's (the reference) */
   var ref = null, measuring = false;
   var zoomOf = function () { return parseFloat(getComputedStyle(app.panel).zoom) || 1; };
@@ -6142,7 +6168,9 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           ttl.style.translate = '';
           var tb = ttl.getBoundingClientRect(), db = dl.getBoundingClientRect(), ilb = il.getBoundingClientRect();
           ttl.style.translate = Math.round((target - (tb.left + tb.right) / 2) / z) + 'px 0'; /* the title is centred over the Dot labels buttons and the interval buttons */
-          dyBefore = Math.round((tb.bottom + (ilb.top - tb.bottom - db.height) / 2 - db.top) / z);
+          var dll = dl.querySelector('.lbl'), dlt = dll ? dll.getBoundingClientRect().top : db.top;
+          dyBefore = (ref && ref.ctl != null) ? Math.round((card.getBoundingClientRect().top + ref.ctl * z - dlt) / z) /* same height as the labels and buttons on the other pages */
+            : Math.round((tb.bottom + (ilb.top - tb.bottom - db.height) / 2 - db.top) / z);
         } else dyBefore += EXPLORE_TITLE_DY;
       }
       before.forEach(function (n) { var i = kids.indexOf(n), dx = dxOf[i] || 0; if (dx || dyBefore) n.style.translate = dx + 'px ' + dyBefore + 'px'; });
@@ -6156,7 +6184,23 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       }
     });
   }
-  root.addEventListener('resize', function () { recenterOverIntervals(); centerHeatTitle(); });
+  /* Apply > Chord targets: the "Which chords" title is centred over the buttons beneath it (measured, so it holds at any width or zoom). */
+  function centerApplyTitle() {
+    if (!app.panel || app.current !== 'apply') return;
+    var z = zoomOf() || 1;
+    Array.prototype.forEach.call(app.panel.querySelectorAll('.kv-main > h3'), function (t) {
+      t.style.translate = '';
+      var row = t.parentNode.querySelector(':scope > .row.fields');
+      if (!row) return;
+      var ctl = Array.prototype.filter.call(row.querySelectorAll('.seg, select, .btn'), function (e) { return e.getBoundingClientRect().width; });
+      if (!ctl.length) return;
+      var L = Math.min.apply(null, ctl.map(function (e) { return e.getBoundingClientRect().left; })), R = Math.max.apply(null, ctl.map(function (e) { return e.getBoundingClientRect().right; }));
+      var g = document.createRange(); g.selectNodeContents(t);
+      var tb = g.getBoundingClientRect(), d = ((L + R) / 2 - (tb.left + tb.right) / 2) / z;
+      if (Math.abs(d) > 0.5) t.style.translate = d + 'px 0';
+    });
+  }
+  root.addEventListener('resize', function () { recenterOverIntervals(); centerHeatTitle(); centerApplyTitle(); });
   function measureRef() {
     var cur = app.current, preset = app.preset, res = {};
     measuring = true;
@@ -6165,13 +6209,15 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         app.current = id; app.preset = null; render(true);
         var c = mainCard(); if (!c) return;
         var z = zoomOf(), r = rowsOf(c), cr = c.getBoundingClientRect();
-        var chips = c.querySelector('.keyiv .chips.aligned'); /* where the interval buttons really end up on this page */
+        var chips = c.querySelector('.keyiv .chips.aligned'), kwh = c.querySelector('.keyiv .keywheel'); /* where the interval buttons really end up on this page */
         res[id] = { h: cr.height / z, chips: chips ? (chips.getBoundingClientRect().top - cr.top) / z : null,
           root: r.root ? (r.root.getBoundingClientRect().top - cr.top) / z : null,
-          iv: r.iv ? (r.iv.getBoundingClientRect().top - cr.top) / z : null };
+          iv: r.iv ? (r.iv.getBoundingClientRect().top - cr.top) / z : null,
+          kw: kwh ? (kwh.getBoundingClientRect().top - cr.top) / z : null, /* top of the key wheel itself */
+          ctl: (function () { var ls = Array.prototype.filter.call(c.querySelectorAll('.row.fields .lbl'), function (l) { return l.getBoundingClientRect().height && !/^\s*(root|key)\s*$|interval/i.test(l.textContent); }); return ls.length ? Math.min.apply(null, ls.map(function (l) { return (l.getBoundingClientRect().top - cr.top) / z; })) : null; })() }; /* top of the first control label (Root string, Task, Mode...) */
       });
     } finally { app.current = cur; app.preset = preset; measuring = false; }
-    if (res.vertical) ref = { loc: res.locate ? res.locate.h : null, h: Math.max(res.vertical.h, res.sets ? res.sets.h : 0), root: res.vertical.root, iv: res.vertical.iv, chips: res.vertical.chips };
+    if (res.vertical) ref = { loc: res.locate ? res.locate.h : null, h: Math.max(res.vertical.h, res.sets ? res.sets.h : 0), root: res.vertical.root, iv: res.vertical.iv, chips: res.vertical.chips, kw: res.vertical.kw, ctl: res.vertical.ctl };
   }
   function alignRows() {
     if (measuring || !ref || !ALIGN[app.current]) return;
@@ -6203,12 +6249,12 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var z = zoomOf() || 1;
     Array.prototype.forEach.call(app.panel.querySelectorAll('section.card'), function (card) {
       card.style.removeProperty('--match-dy');
-      var row = card.querySelector('.keyiv .chips.aligned');
-      if (!row && app.current === 'chords') row = card.querySelector('.keywheel-field.kw-flat .chip.kw');
+      var row = card.querySelector('.keyiv .keywheel'), want = ref.kw; /* the wheel itself is measured (its tiles are mid-glide), and put where Vertical's wheel is */
+      if (!row || want == null) { row = card.querySelector('.keyiv .chips.aligned'); want = ref.chips; }
       if (!row || !row.getBoundingClientRect().width) return;
       var cur = 0;
       for (var pass = 0; pass < 3; pass++) {
-        var d = ref.chips - (row.getBoundingClientRect().top - card.getBoundingClientRect().top) / z;
+        var d = want - (row.getBoundingClientRect().top - card.getBoundingClientRect().top) / z;
         if (Math.abs(d) < 0.05) break;
         cur += d; card.style.setProperty('--match-dy', cur + 'px');
       }
@@ -6226,6 +6272,17 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   /* Only rebuild once fonts finish loading if some were still loading when the page first drew; with every font already loaded the first draw is final, so a second one would only flash. */
   var fontsPending = !!(document.fonts && document.fonts.status === 'loading');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!fontsPending) return; ref = null; if (app.board && (ALIGN[app.current] || FOLLOW[app.current])) { app.board._still = true; render(false); } });
+
+  /* Once, a moment after the page has loaded and everything has its final size: measure the Vertical reference again and redraw, so the page you open on
+     (Explore) already sits at exactly the same heights as the other pages. The very first measurement is taken before the layout has settled. */
+  var settledOnce = false;
+  function settleOnce() {
+    if (settledOnce) return; settledOnce = true;
+    ref = null;
+    if (app.board && app.panel && (ALIGN[app.current] || FOLLOW[app.current])) { app.board._still = true; render(false); }
+  }
+  if (document.readyState === 'complete') setTimeout(settleOnce, 250);
+  else root.addEventListener('load', function () { setTimeout(settleOnce, 250); });
 
   function render(fresh) {
     if (!measuring && !ref && (ALIGN[app.current] || FOLLOW[app.current]) && app.board) measureRef();
@@ -6247,6 +6304,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     });
     sec.mount(app);
     pairKeyWheels(app.panel);
+    sideKeyWheels(app.panel);
     flattenKeyWheels(app.panel);
     mergeLeft();
     mapButtons();
@@ -6254,7 +6312,17 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     alignRows();
     followRef();
     recenterOverIntervals();
+    /* Vertical is the reference for String Sets, Chords and Apply: once it is really on screen, take its true wheel / interval-row heights (the off-screen measuring pass can be a pixel or two off). */
+    if (!measuring && ref && app.current === 'vertical') {
+      var lc = mainCard(), lw = lc && lc.querySelector('.keyiv .keywheel'), lz = zoomOf() || 1;
+      if (lc && lw && lw.getBoundingClientRect().width) {
+        var lcr = lc.getBoundingClientRect(), lch = lc.querySelector('.keyiv .chips.aligned');
+        ref.kw = (lw.getBoundingClientRect().top - lcr.top) / lz;
+        if (lch) ref.chips = (lch.getBoundingClientRect().top - lcr.top) / lz;
+      }
+    }
     centerHeatTitle();
+    centerApplyTitle();
     if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
     app.panel.scrollTop = fresh ? 0 : scroll;
     banner();
@@ -6280,6 +6348,20 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var wrap = h('div', { class: 'keyiv' });
       iv.parentNode.insertBefore(wrap, iv);
       wrap.appendChild(kw); wrap.appendChild(iv);
+    });
+  }
+  /* Chords and Apply have no interval row to pair with, but their key picker is still the vertical wheel in the same place as on the other pages:
+     the box's own controls move into a column to its right. */
+  function sideKeyWheels(scope) {
+    if (!SIDE[app.current]) return;
+    Array.prototype.forEach.call(scope.querySelectorAll('.keywheel-field'), function (kw) {
+      if (kw.parentNode.classList.contains('keyiv')) return;
+      var card = kw.closest('section.card');
+      if (!card || card.parentNode !== scope || card.querySelector('.keyiv')) return;
+      var wrap = h('div', { class: 'keyiv kv-side' }), main = h('div', { class: 'kv-main' });
+      kw.parentNode.removeChild(kw);
+      while (card.firstChild) main.appendChild(card.firstChild);
+      wrap.appendChild(kw); wrap.appendChild(main); card.appendChild(wrap);
     });
   }
   /* Key pickers that did not get paired with an interval row become a horizontal row. */
@@ -6686,8 +6768,11 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       p.style.translate = '';
       var card = p.closest('.card');
       var tl0 = card && card.querySelector('.ivtools'), ref = card && (card.querySelector('.keyiv .chips.aligned') || (tl0 && tl0.parentNode && tl0.parentNode.querySelector(':scope > .chips')) || tl0 || card.querySelector('.cd-btns'));
-      if (!ref) return;
-      var a = p.getBoundingClientRect(), b = ref.getBoundingClientRect();
+      /* Apply section: the title is centred over the "Which chords" (section heading) text just below it, whatever else is in the box. */
+      var hd = card && card.closest('#panel[data-sec="apply"]') && card.querySelector('h3'), hr = null;
+      if (hd) { var rg = document.createRange(); rg.selectNodeContents(hd); hr = rg.getBoundingClientRect(); }
+      if (!ref && !hr) return;
+      var a = p.getBoundingClientRect(), b = hr || ref.getBoundingClientRect();
       if (!a.width || !b.width) return;
       var z = parseFloat(getComputedStyle(document.getElementById('panel')).zoom) || 1; /* #panel is zoomed on some screens, and translate is measured inside that zoom */
       var dxv = (b.left + b.right) / 2 - (a.left + a.right) / 2; /* visual px */
@@ -7224,6 +7309,14 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #app #facts2 .facts i.dot { box-sizing: border-box; width: 11px; height: 11px; border: 1.5px solid #1c140b; }
 #app #facts2 .facts th, #app #facts2 .facts td { border-bottom-color: rgba(40,28,14,.5); }
 #app #facts2 .facts tr.flag td { color: #8a1f14; }
+.tspick { position: relative; }
+.tsbtn { background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; min-height: 38px; min-width: 62px; font-size: 16px; white-space: nowrap; cursor: pointer; }
+.tsbtn::after { content: '\2304'; margin-left: 8px; }
+.tsmenu { position: absolute; top: 100%; left: 0; z-index: 50; min-width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 4px 0; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+.tsmenu[hidden] { display: none; }
+.tsmenu button { display: flex; gap: 6px; width: 100%; background: none; border: 0; padding: 4px 12px 4px 8px; font-size: 16px; text-align: left; white-space: nowrap; cursor: pointer; }
+.tsmenu button span { width: 14px; }
+.tsmenu button:hover, .tsmenu button.on { background: rgba(127,150,190,.22); }
 </style>
 <script id="facts_dock_v1_js">
 (function () {
@@ -7400,7 +7493,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var scale = isScale && lit.filter(function (x) { return x < 12; }).length <= 6 ? lit : MAJOR, inner = scale.filter(function (x) { return x < 12; }); /* more than 7 lit degrees (chromatic runs) have no roman numerals past VII, so the bracket falls back to the major pattern and stays complete */
     var d = '', start = 0, open = 0, nums = [], low = [], dl = '', lstart = 0, lopen = 0, prevS = 0;
     list.forEach(function (c, i) {
-      var l = c.b.offsetLeft, r = l + c.b.offsetWidth, y = c.b.offsetTop - 6, next = list[i + 1], last = !next;
+      var l = c.b.offsetLeft, r = l + c.b.offsetWidth, y = c.b.offsetTop - 9, next = list[i + 1], last = !next;
       var yl = c.b.offsetTop + c.b.offsetHeight + 14; /* lower bracket: semitone numbers sit between the chips and this line, the W / H step letters below it */
       if (!i) { start = open = l - 2; d += 'M' + start + ' ' + (y + 4.5) + 'V' + (y - 4.5); lstart = lopen = l - 2; dl += 'M' + lstart + ' ' + (yl + 4.5) + 'V' + (yl - 4.5); }
       var edge = last ? r + 2 : (r + next.b.offsetLeft) / 2, inScale = scale.indexOf(c.s) >= 0;
@@ -7490,8 +7583,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 
 <script id="minus_after_number_js">
 /* Sign placement on every counter of the neck:
-   - right of the nut (every fret 1+ counter): the sign follows the digits, "3+" and "2\u2212";
-   - left of the nut (the open-string column): the sign leads the digits, "+3" and "\u22122".
+   - left of its icon: the sign leads the digits, "+3"; right of its icon: the sign follows them, "3\u2212";
+   - left of the nut (the open-string column): the sign follows the digits.
    Runs on every redraw of the neck and does nothing to a counter already in the right order. */
 (function () {
   var MINUS = '\u2212', lead = /^[+\u2212]\d+$/, trail = /^\d+[+\u2212]$/;
@@ -7524,9 +7617,48 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       t.textContent = t.textContent.replace(/^(\d+)([+\u2212])$/, '$2$1');
     }
   }
+  /* The last step: sign and number trade places. The counter keeps the same outer edges and the same gap between the two. */
+  var ctx = document.createElement('canvas').getContext('2d');
+  function trade(t) {
+    var s = t.textContent;
+    if (!lead.test(s) && !trail.test(s)) return;
+    var kids = t.children;
+    if (!kids.length) {
+      t.textContent = lead.test(s) ? s.slice(1) + s.charAt(0) : s.slice(-1) + s.slice(0, -1);
+    } else if (kids.length === 2) {
+      var penY = 0, p = Array.prototype.map.call(kids, function (n) {
+        var cs = getComputedStyle(n);
+        ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        var m = ctx.measureText(n.textContent), k = n.textContent === MINUS && m.width ? 5 / m.width : 1;
+        penY += parseFloat(n.getAttribute('dy')) || 0;
+        return { n: n, dx: parseFloat(n.getAttribute('dx')) || 0, y: penY, adv: m.width * k, l: -m.actualBoundingBoxLeft * k, r: m.actualBoundingBoxRight * k };
+      });
+      var a = p[0], b = p[1], penB = a.dx + a.adv + b.dx, anchor = getComputedStyle(t).textAnchor;
+      var share = anchor === 'end' ? 1 : anchor === 'middle' ? 0.5 : 0;
+      var origin = (parseFloat(t.getAttribute('x')) || 0) - share * (penB + b.adv);
+      var inkLeft = origin + a.dx + a.l, gap = (penB + b.l) - (a.dx + a.r);
+      var newOrigin = inkLeft - b.l, newDx = b.r + gap - a.l - b.adv;
+      b.n.setAttribute('dx', '0'); b.n.setAttribute('dy', String(b.y));
+      a.n.setAttribute('dx', String(newDx)); a.n.setAttribute('dy', String(a.y - b.y));
+      t.insertBefore(b.n, a.n);
+      var x = newOrigin + share * (b.adv + newDx + a.adv);
+      /* + counters: the + does not move; the number sits so the visible gap matches the one between a number and its minus (1.14). */
+      var push = 1.14 - gap;
+      if (b.n.textContent === '+') { a.n.setAttribute('dx', String(newDx + push)); x += share * push; }       /* "+3": the number follows the + */
+      else if (a.n.textContent === '+') { a.n.setAttribute('dx', String(newDx + push)); x -= (1 - share) * push; } /* "3+": the number leads */
+      t.setAttribute('x', String(x));
+    } else return;
+    t.setAttribute('data-traded', t.textContent);
+  }
   function run(root) {
     Array.prototype.forEach.call(root.querySelectorAll('text'), function (t) {
       if (t.closest('.hruler, .ivruler')) return;
+      if (t.getAttribute('data-traded') === t.textContent) return;
+      place(t);
+      trade(t);
+    });
+  }
+  function place(t) {
       var ivHost = t.closest('g.mk');
       if (ivHost && !ivHost.classList.contains('root') && t.getAttribute('data-anchor') === 'start' && +ivHost.getAttribute('data-key').split('|')[1] >= 0) return; /* right of an interval icon on the neck or the open string: the sign stays on the inside (\u22122), as drawn; counters of the fret before the nut sit left of the first fret's icon, so they follow the left-of-icon order (2\u2212) */
       var s = t.textContent, isLead = lead.test(s), isTrail = trail.test(s);
@@ -7534,7 +7666,6 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var left = leftOfNut(t);
       if (left && isTrail) signBefore(t);
       else if (!left && isLead) signAfter(t);
-    });
   }
   var board = document.getElementById('board'); if (!board) return;
   var busy = false;
@@ -7554,6 +7685,38 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #app > header #hiv svg.hruler, #app > header #hiv svg.hruler path { stroke: var(--muted) !important; }
 #app > header #hiv svg.hruler text { fill: var(--muted) !important; stroke: none !important; }
 </style>
+
+<style id="hz_compact_v1">
+/* Horizontal section: narrower Mode, String and Direction controls. */
+.hz-fields .seg button { padding-left: 9px; padding-right: 9px; min-width: 0; }
+.hz-fields select { width: 68px; min-width: 0; }
+</style>
+<style id="loc_compact_v1">
+/* Locate section: narrower Task, Direction and Difficulty buttons. */
+.loc-fields .seg button { padding-left: 10px; padding-right: 10px; min-width: 0; }
+.seg.dirseg button { min-width: 0; padding-left: 8px; padding-right: 8px; }
+.seg.dirseg button svg { display: block; margin: 0 auto; }
+.loc-fields > :first-child button:first-child { font-size: 13px; padding-left: 8px; padding-right: 8px; }
+</style>
+<style id="facts_fixed_cols_v1">
+/* Interval tables ("What you are seeing", "Chord tones"): fixed column widths, so no column moves when the interval, root or chord changes.
+   Widths are set from the widest content each column can ever hold (the longest interval name, relation text and note name). */
+#panel .card > .tablewrap > table.facts.f6, #facts2 table.facts.f6 { table-layout: fixed; width: 100%; min-width: 0; }
+.facts.f6 th, .facts.f6 td { overflow: visible; }
+.facts.f6 th:nth-child(1) { width: 9%; }
+.facts.f6 th:nth-child(2) { width: 22%; }
+.facts.f6 th:nth-child(3) { width: 15%; }
+.facts.f6 th:nth-child(4) { width: 8.5%; }
+.facts.f6 th:nth-child(5) { width: 11.5%; }
+#facts2 .facts.f6 th:nth-child(1) { width: 8.5%; }
+#facts2 .facts.f6 th:nth-child(2) { width: 31.5%; }
+#facts2 .facts.f6 th:nth-child(3) { width: 13.5%; }
+#facts2 .facts.f6 th:nth-child(4) { width: 7%; }
+#facts2 .facts.f6 th:nth-child(5) { width: 9.5%; }
+</style>
+<style id="hz_title_center_v1">
+/* Horizontal section, second box: the title ("C major along string 5, descending") is pinned to the box's own centre line, the same one the strip and buttons use. */
+#panel[data-sec="horizontal"] .card.keep > .prompt.small { display: block; box-sizing: border-box; width: 100%; padding: 0; margin-left: auto !important; margin-right: auto !important; text-align: center; translate: none; }
+</style>
 </body>
 </html>
-
