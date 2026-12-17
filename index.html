@@ -110,6 +110,7 @@ header #semi { flex: none; width: 36px; height: 36px; min-height: 36px; padding:
 .mk.correct .body { stroke: var(--good); stroke-width: 4; }
 .mk.also > g > :not(.under) { opacity: .8; }
 .mk.reveal .body { stroke: #121a29; stroke-width: 1; }
+.mk .qroot-ring { fill: var(--bg); stroke: #4cc3ff; stroke-width: 1.25; pointer-events: none; }
 .mk.ghost .body { fill: var(--raise) !important; stroke: var(--muted); stroke-dasharray: 3 3; }
 .mk.ghost text, .mk.ask text { fill: #a3b8cc; }
 .mk.ask .body { fill: var(--raise); stroke: #121a29; stroke-width: 1; }
@@ -748,7 +749,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 #app > header, #app #nav { background: #151c2b; }
 #board#board { background: #121a29; }
 /* The neck has no native scroll bar (it would take height from the fretboard). A thin click-and-drag bar is painted over the bottom border instead. */
-#board#board { scrollbar-width: none; background-image: linear-gradient(#8a93a6, #8a93a6), linear-gradient(#242d40, #242d40); background-repeat: no-repeat; background-size: var(--mw, 0px) 6px, var(--tw, 0px) 6px; background-position: var(--mx, 0px) 100%, 0 100%; }
+#board#board { scrollbar-width: none; background-image: linear-gradient(#4d8dff, #4d8dff), linear-gradient(#242d40, #242d40); background-repeat: no-repeat; background-size: var(--mw, 0px) 3px, var(--tw, 0px) 3px; background-position: var(--mx, 0px) 100%, 0 100%; }
 #board.onbar { cursor: pointer; }
 #board#board::-webkit-scrollbar { display: none; }
 .gutter, .outside { fill: #121a29; }
@@ -976,6 +977,18 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #panel#panel:not([data-sec="heatmap"]) .card .keyiv .chips.aligned .chip.chip.chip:not(.hang-l):not(.hang-r), #panel#panel:not([data-sec="heatmap"]) .card .keyiv .keywheel .chip.kw.kw, #panel#panel:not([data-sec="heatmap"]) .card .keyiv .chips.vstack .chip.chip.chip { flex: 0 0 auto; width: var(--ivw); min-width: 0; }
 #panel#panel:not([data-sec="heatmap"]) .keyiv .keywheel { width: var(--ivw); }
 </style>
+<style id="iv_circles_v1">
+/* Interval buttons are circles (keys and strings keep their shape). */
+#app #panel#panel .chips.ivchips.ivchips .chip.chip.chip:not(.hang-l):not(.hang-r):not(.kw),
+.chips.ivchips.ivchips .chip.chip.chip:not(.hang-l):not(.hang-r):not(.kw) { flex: 0 1 40px !important; width: 40px !important; min-width: 0 !important; max-width: 40px !important; height: auto !important; min-height: 0 !important; aspect-ratio: 1 / 1; padding: 0 !important; border-radius: 50% !important; }
+#app #hiv .hchip:not(.hroot), .sf-chips button { height: auto !important; aspect-ratio: 1 / 1; border-radius: 50% !important; }
+.sf-chips button { min-width: 28px; padding: 0 !important; }
+/* Label type: one button showing the current choice. */
+#app #lblcycle { justify-content: center; width: 48px; }
+#app #lblcycle span { border: 0; font-size: 14px; }
+#app #lblcycle span:not(.on) { display: none; }
+#app #lblcycle:not(:has(.on))::after { content: "–"; }
+</style>
 </head>
 <body>
 <div id="app">
@@ -983,13 +996,13 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     <div class="brand"><h1>Interval Lab</h1><div id="where"></div></div>
     <div id="hiv" role="group" aria-label="Key and intervals"></div>
     <span class="hsep hiv-sep" aria-hidden="true"></span>
-    <button type="button" id="lblcycle" class="lblcycle"><span data-labels="interval">P1</span><span data-labels="degree">1</span><span data-labels="note">C</span></button>
+    <button type="button" class="btn" id="chroma" aria-label="Chromatic notes" aria-pressed="false" title="Show every note on the neck">♯♭</button>
+    <button type="button" id="lblcycle" class="lblcycle"><span data-labels="interval">P1</span><span data-labels="degree">2°</span><span data-labels="note">C</span></button>
     <span class="hsep" aria-hidden="true"></span>
     <button type="button" class="btn" id="oct3" aria-label="Octave shapes: standard 2-string" aria-pressed="false" title="Clean navigation: standard 2-string octave shapes only">2-Str P8</button>
     <button type="button" class="btn" id="semi" aria-label="Semitones: off" aria-pressed="false" title="Semitone numbers: off. Wheel to change: Off, Both, Semitones, Counts. Click to turn off."></button>
     <button type="button" class="btn" id="pathdir" aria-label="Path direction" aria-pressed="false" title="Dashed lines: Up, Down or Both. Click or wheel to change."><span class="pd-t" data-d="up">▲</span><span class="pd-t" data-d="down">▼</span></button>
     <span class="hsep" aria-hidden="true"></span>
-    <button type="button" class="btn" id="chroma" aria-label="Chromatic notes" aria-pressed="false" title="Show every note on the neck">♯♭</button>
     <button type="button" id="accid" class="lblcycle" aria-label="Accidentals: by key"><span data-acc="sharp">♯</span><span data-acc="flat">♭</span></button>
     <div class="hright">
       <button type="button" class="btn" id="daily">Daily</button>
@@ -1128,6 +1141,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         if (q.relation === 'different' && p.s === q.rootPos.s) return false;
         if (ivl.semis === 12 && p.midi === rootMidi) return false;
         if (dir < 0 && rootMidi != null && p.midi >= rootMidi) return false; /* Below: only notes lower in pitch than the root */
+        if (dir > 0 && rootMidi != null && p.midi <= rootMidi) return false; /* Above: only notes higher in pitch than the root */
       }
       return true;
     });
@@ -1352,7 +1366,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         frets: 23, fretMin: 0, fretMax: 12, strings: [6,5,4,3,2,1],
         direction: 'up', difficulty: 'exact', labels: 'degree', labelStyle: 'formula', tritone: 'b5', accidentals: 'auto',
         colors: Object.assign({}, COLORS), sound: true, volume: 0.8, autoNext: true,
-        bpm: 80, beats: 4, chroma: false, paths: false, counts: false, pathDir: 'up', show3StringOctaves: false, weakmap: false, missmap: false
+        bpm: 80, beats: 4, chroma: false, paths: false, counts: false, pathDir: 'up', show3StringOctaves: false, weakmap: false, missmap: false, allRoots: false
       },
       sections: {}, intervals: {}, positions: {}, days: {}, earLevel: 1, earRecent: [], dailyGroup: {}, ivKey: {}, dailyDismiss: '',
       routine: JSON.parse(JSON.stringify(ROUTINE)), phrases: []
@@ -1368,6 +1382,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var saved = JSON.parse(storage.getItem(KEY));
       if (saved) merge(d, saved);
     } catch (e) { /* storage unavailable or corrupt: run with defaults */ }
+    d.settings.allRoots = false; /* "All roots" always starts off; it is not remembered between visits */
     return d;
   }
   function merge(base, saved) {
@@ -1925,7 +1940,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var hs = this.state;
     if (hs && hs.hint) {
       var h = hs.hint, base = hs.baseMarkers || (hs.baseMarkers = hs.markers || []), set = IT.store.settings;
-      var show = h.waiting ? !!IT.peek : !!(set.paths || set.counts);
+      var show = !!(set.paths || set.counts); /* lines and numbers follow the buttons while a question waits too */
       var taken = {}, add = function (m) { var k = m.s + ':' + m.f; if (!taken[k]) { taken[k] = 1; return true; } return false; };
       base.forEach(add);
       var extra = !show ? [] : (h.markers || []).filter(add);
@@ -1953,6 +1968,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     /* "All roots" button: every square of the question's root note on the neck, redrawn with each question (they are never linked by dashed lines). */
     if (st && st.markers) {
       st.markers = st.markers.filter(function (m) { return !m.autoRoot; });
+      st.markers.forEach(function (m) { delete m.qRoot; });
       if (cfg.allRoots && cur !== 'heatmap' && cur !== 'explore') {
         var arRoot = null, arTaken = {};
         st.markers.forEach(function (m) { arTaken[m.s + ':' + m.f] = 1; if (!arRoot && m.kind && m.kind.indexOf('root') >= 0 && m.kind.indexOf('ghost') < 0 && m.kind.indexOf('wrong') < 0 && m.kind.indexOf('octave') < 0 && m.kind.indexOf('hidden') < 0 && m.f >= 0) arRoot = m; });
@@ -1960,6 +1976,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           var arPc = E.pcAt(arRoot.s, arRoot.f), arAdd = [];
           (st.strings || E.STRINGS).forEach(function (sn) { for (var af = 0; af <= frets; af++) { if (E.pcAt(sn, af) === arPc && !arTaken[sn + ':' + af]) arAdd.push(Object.assign({}, arRoot, { s: sn, f: af, kind: 'root', autoRoot: true })); } });
           st.markers = st.markers.concat(arAdd);
+          arRoot.qRoot = true; /* the root the question is based on: gets a blue outline while "All roots" is on */
         }
       }
     }
@@ -2139,7 +2156,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       for (var gs = 1; gs <= 6; gs++) for (var gf = 1; gf <= frets; gf++) { /* fret 0 (behind the nut) always shows the string name, never a chromatic note */
         var gid = E.CATEGORIES[E.mod(E.pcAt(gs, gf) - rootPc, 12)];
         el('circle', { cx: x(gf), cy: y(gs), r: 12, class: 'gbg' }, cg);
-        var giv = E.interval(gid, cfg.tritone), cmode = cfg.chroma === 'degree' || cfg.chroma === 'interval' ? cfg.chroma : 'note';
+        var giv = E.interval(gid, cfg.tritone), cmode = cfg.labels || 'degree';
         el('text', { x: x(gf), y: y(gs) + 4 }, cg).textContent =
           cmode === 'degree' ? giv.degree : cmode === 'interval' ? giv.sym : E.noteName(E.transpose(cfg.root, giv, 1));
       }
@@ -2169,7 +2186,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var pathsDrawn = pathsOn() && (!!st.hint || !st.quizContext) && !(IT.app && IT.app.current === 'heatmap');
     links.forEach(function (lk) {
       /* A revealed quiz answer always gets its diagonal link, even with the Semitones lines on. A straight (same string or same fret) link is skipped then, because the Semitones line already runs exactly there. */
-      if (pathsDrawn && (!st.hint || lk.from.s === lk.to.s || lk.from.f === lk.to.f)) return;
+      if (pathsDrawn) return; /* the routes show the answer, so no diagonal on top of them */
       var ln = el('line', { x1: x(lk.from.f), y1: y(lk.from.s), x2: x(lk.to.f), y2: y(lk.to.s), class: 'link' }, svg), under = svg.querySelector(':scope > g.ghost');
       if (under) svg.insertBefore(ln, under); /* under the chromatic notes */
       var lg = svg.querySelector('mask.nameGap');
@@ -2293,7 +2310,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       var list = endCounters[rk] || (endCounters[rk] = []), txt = String(start);
       if (!list.some(function (c) { return c.txt === txt; })) list.push({ lx: 0, ly: 13.5, txt: txt, anchor: start ? 'start' : 'end', rootStart: true });
     });
-    if (!quizOn && cfg.counts && (st.hint ? (!st.hint.waiting || !!IT.peek) : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap')) {
+    if (!quizOn && cfg.counts && (st.hint ? true : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap')) {
       var pStrs = st.strings || E.STRINGS, pLo = st.range ? st.range[0] : 0, pMax = Math.max(frets, st.beyond || 0), pHi = st.beyond || Math.min(frets, st.range ? st.range[1] : frets);
       var pIsRoot = function (m) { return m.kind.indexOf('root') >= 0 && m.kind.indexOf('ghost') < 0 && m.kind.indexOf('wrong') < 0 && m.f >= 0 && m.f <= pMax; };
       var pKey = function (p) { return p.s + ':' + p.f; };
@@ -2315,7 +2332,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         var pJump = function (a, b) { return a + b === 5 && Math.abs(a - b) === 1 ? 4 : 5; };
         var pTr = r + 1.5, rawCounters = {}, starts = {};
         var pList = pathLinks(pRoots, pDots).filter(function (L) { return L.t.f <= Math.max(frets, st.beyond || 0) && (L.r.f >= 0 || L.t.f >= 0); });
-        if (st.hint && !pList.length) pList = nearestLink(pRoots, pDots, (st.markers || []).filter(pIsRoot));
+        if (st.hint) pList = quizRoutes(st.hint, Math.max(frets, st.beyond || 0));
         /* On a bent path the target's count moves from its icon into the corner. Where targets share a corner, the nearest one takes it. */
         var pDotAt = {}, best = {};
         pDots.forEach(function (d) { pDotAt[pKey(d)] = 1; });
@@ -2429,7 +2446,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     /* The semitone count joins its icon's counters on every row they use: above the label, below it, or both. No counters: below. */
     /* The numbers inside the icons are counters too: they show exactly when the other counters do (the Counts / Both settings of the button, never in Heat Map, never while a quiz answer is hidden)
        and fade in or out when the button switches them, instead of being a separate always-on layer. */
-    var semiOn = !!(cfg.counts && (st.hint ? (!st.hint.waiting || !!IT.peek) : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap'));
+    var semiOn = !!(cfg.counts && (st.hint ? true : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap'));
     var semiToggled = this._semiOn !== undefined && this._semiOn !== semiOn && !still && !!window.requestAnimationFrame;
     var semiPrev = this._semiList || [], semiList = [];
     this._semiOn = semiOn;
@@ -2483,6 +2500,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       else if (fadeIn[mkey] && g.animate) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SLIDE_MS, easing: 'ease-out' });
       var color = m.color || '';
       /* Opaque backing, so strings never show through a faded marker. */
+      if (m.qRoot) el('rect', { x: -r - 3, y: -r - 3.5, width: 2 * r + 6, height: 2 * r + 5.5, rx: 5.5, class: 'qroot-ring' }, inner); /* filled with the page colour, so no string or fret shows between the outline and the square */
       if (m.kind.indexOf('root') >= 0) el('rect', { x: -r - 1.75, y: -r - 2.25, width: 2 * r + 3.5, height: 2 * r + 3 /* top .5px higher, bottom 1px higher than the old square */, rx: 4.5, class: 'under' }, inner);
       else el('circle', { r: cr + 0.75, class: 'under' }, inner);
       if (m.kind.indexOf('root') >= 0) {
@@ -2691,7 +2709,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     }
 
     /* Semitone path overlay (header "Semitones" button). Hidden while a question is waiting, so it cannot give the answer away. */
-    if ((st.hint ? ((!st.hint.waiting || !!IT.peek) && (pathsOn() || cfg.counts)) : ((pathsOn() || cfg.counts) && !st.quizContext)) && !(IT.app && IT.app.current === 'heatmap')) {
+    if ((st.hint ? (pathsOn() || cfg.counts) : ((pathsOn() || cfg.counts) && !st.quizContext)) && !(IT.app && IT.app.current === 'heatmap')) {
       /* Where each sliding icon starts from, so the dashed lines can travel with their icons instead of jumping to the end spot. */
       var fromMap = {}, anySlide = false;
       var fadeMap = {}, anyFade = false;
@@ -2747,7 +2765,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 
     /* Interval tags (+7 st): drawn last so they sit on top of every dashed line and hide it behind the box. */
     links.forEach(function (lk) {
-      if (!lk.label) return;
+      if (!lk.label || (st.hint && pathsDrawn)) return;
       var p = lk.from, q = lk.to, mx = (x(p.f) + x(q.f)) / 2, my = (y(p.s) + y(q.s)) / 2;
       my += p.s === q.s ? (p.s === 1 ? rh * 0.62 : -rh * 0.62) : 0;
       var tw = lk.label.length * 7 + 18;
@@ -2811,7 +2829,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   /* Dashed lines are never drawn on Horizontal (only Counts or Off there); the saved setting stays for the other tabs. */
   function quizHint() { var b = IT.app && IT.app.board; return (b && b.state && b.state.hint) || null; }
   /* During a quiz question the lines work in every section. While it waits for an answer they stay hidden until the player asks for them (IT.peek), since they point to the answer. */
-  function pathsOn() { var q = quizHint(); if (q) return !!IT.store.settings.paths && (!q.waiting || !!IT.peek); return !!IT.store.settings.paths && !(IT.app && IT.app.current === 'horizontal'); }
+  function pathsOn() { var q = quizHint(); if (q) return !!IT.store.settings.paths; return !!IT.store.settings.paths && !(IT.app && IT.app.current === 'horizontal'); }
   /* Link and counter rules (which roots link to which dots, which numbers show where). Counts-only uses exactly the same rules as Semitones; only the dashed lines themselves are left out. */
   function rulesOn() { if (quizHint()) return pathsOn() || !!IT.store.settings.counts; return !!(IT.store.settings.paths || IT.store.settings.counts) && !(IT.app && IT.app.current === 'horizontal'); }
   /* Which roots link to which interval dots (used by both the dashed lines and their numbers, so the two always agree):
@@ -2831,6 +2849,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
      the way a line can run on past the other end. Only roots and the interval kinds that are showing are considered. */
   function pastNut(roots, dots, rootPc, strs) {
     var want = {}, octave = false, out = { roots: [], dots: [] };
+    return out; /* lines run only between icons: none are ever drawn past the nut, so nothing there is linked */
     dots.forEach(function (d) { var c = E.CATEGORIES[E.mod(E.midiAt(d.s, d.f) - rootPc, 12)]; if (c === 'R') octave = true; else want[c] = 1; });
     strs.forEach(function (s) {
       for (var f = -1; f >= -3; f--) {
@@ -2852,6 +2871,19 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     };
     roots.forEach(function (r) { dots.forEach(function (d) { var c = Math.abs(r.f - d.f) + Math.abs(r.s - d.s); if (!c) return; if (crosses(r, d)) c += 1000; if (c < cost) { cost = c; best = { r: r, t: d }; } }); });
     return best ? [best] : [];
+  }
+  /* Quiz: every answer gets its own route from the nearest root (along the root's fret to the answer's string, then along that string), however far away it is. */
+  function quizRoutes(hint, maxF) {
+    var far = function (r, t) { return Math.abs(t.s - r.s) + Math.abs(t.f - r.f); };
+    var all = hint.targets.filter(function (t) { return t.f >= 0 && t.f <= maxF; }).map(function (t) {
+      return { r: hint.roots.slice().sort(function (a, b) { return far(a, t) - far(b, t); })[0], t: { s: t.s, f: t.f } };
+    }).filter(function (L) { return L.r && far(L.r, L.t) > 0; });
+    /* An Above question only draws routes that go up the neck (to the same or a higher string on screen); Below only draws routes that go down. */
+    if (hint.dir) {
+      var way = all.filter(function (L) { return hint.dir > 0 ? L.t.s <= L.r.s : L.t.s >= L.r.s; });
+      if (way.length) return way;
+    }
+    return all;
   }
   function pathLinks(roots, dots) {
     var pd = IT.store.settings.pathDir || 'up';
@@ -2951,7 +2983,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
      (1 per fret). Up or right counts from 0, down or left counts from 12; counts wrap to stay within 0-12. */
   /* Quiz with the dashed lines on: a plain, checkable overlay. Every valid answer gets its own route from its nearest root: corner number (running total, never wrapped),
      signed fret move, and the total inside the answer. Corner + fret move = total. */
-  function quizSums(st) { return !!(st.hint && pathsOn()); }
+  function quizSums(st) { return false; } /* quiz uses the same routes and counters as default mode */
   /* Corner counters live on one 0-12 cycle: never negative, never above 12 (a result of 0 shows as 12). Down paths start from 12, up paths from 0, then add the string jumps. */
   function wrap12(n) { n = ((n % 12) + 12) % 12; return n === 0 ? 12 : n; }
   /* Quiz routes: the target on its string is the fret of the same note that sits nearest the root's fret (ties go to the higher fret), so a D-string root at fret 10 reaches the G string at 12 (+2), not at 0 (-10).
@@ -3001,17 +3033,17 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     if (hint) dots = hint.targets.slice();
     if (!dots.length) return; /* no interval icons on the neck: no dashed lines */
 
-    var past = hint ? { roots: [], dots: [] } : pastNut(roots, dots, rootPc, strs); /* lines also run on past the nut, to targets (or from roots) at fret -1 to -3 */
+    var past = pastNut(roots, dots, rootPc, strs); /* lines also run on past the nut, to targets (or from roots) at fret -1 to -3 */
     roots = roots.concat(past.roots); dots = dots.concat(past.dots);
     past.roots.forEach(function (p) { isRootAt[key(p)] = 1; });
     var links = pathLinks(roots, dots).filter(function (L) { return L.t.f <= Math.max(g.frets, st.beyond || 0) && (L.r.f >= 0 || L.t.f >= 0); }); /* the target must sit inside the visible frets; a line needs at least one end on the neck */
-    if (hint && !links.length) links = nearestLink(roots, dots, ms.filter(isRoot));
+    if (hint) links = quizRoutes(hint, Math.max(g.frets, st.beyond || 0));
     var quizOn = quizSums(st);
     if (quizOn) links = quizLinks(hint, maxF).filter(function (L) { return L.t.f <= maxF; });
     var isDotAt = {};
     dots.forEach(function (p) { isDotAt[key(p)] = 1; });
     /* Semitone label shown inside each interval icon (same conditions as the inner counters): a count beside a straight line that repeats it is left out. */
-    var semiShownIn = !!(cfg.counts && (st.hint ? (!st.hint.waiting || !!IT.peek) : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap')), semisAt = {};
+    var semiShownIn = !!(cfg.counts && (st.hint ? true : !st.quizContext) && !(IT.app && IT.app.current === 'heatmap')), semisAt = {};
     if (semiShownIn) ms.forEach(function (m) { if (m.semis != null && m.text !== '?' && m.kind.indexOf('root') < 0 && m.kind.indexOf('ghost') < 0) semisAt[m.s + ':' + m.f] = String(m.semis); });
 
     var X = g.x, Y = g.y, tr = g.r + 1.5;
@@ -3049,7 +3081,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       /* The dash pattern is anchored to the board (not to the line's start), so a line that grows, shrinks or follows a gliding icon never makes its dashes crawl or flicker. */
       var c0 = horiz ? x1 : y1, phase = ((c0 % 11) + 11) % 11;
       var hopR = g.r + 9, along = horiz ? dx : dy, sgnA = along < 0 ? -1 : 1;
-      var over = !hint ? null : ms.filter(isRoot).map(function (m) { return { x: X(m.f), y: Y(m.s) }; }).filter(function (q) {
+      var over = true ? null : ms.filter(isRoot).map(function (m) { return { x: X(m.f), y: Y(m.s) }; }).filter(function (q) {
         var off = horiz ? q.y - y1 : q.x - x1, at = ((horiz ? q.x - x1 : q.y - y1)) * sgnA;
         return Math.abs(off) < 1 && at > hopR && at < len - hopR;
       }).sort(function (a, b) { return ((horiz ? a.x - b.x : a.y - b.y)) * sgnA; })[0];
@@ -3173,6 +3205,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         }
         /* Dashed lines run left only as far as the next fret behind the nut (the picture's left edge), never further, and stop at the last fret line on the right. */
         var capLo = Math.max(0, X(-1)), capHi = g.nut + g.cw * g.frets, wasVert = Math.abs(p1[0] - p2[0]) < 0.1;
+        /* Nothing is drawn left of the string name unless an icon sits on that string's name spot. */
+        if (!ms.some(function (m) { return m.f < 0 && m.kind.indexOf('ghost') < 0 && !wasVert && Math.abs(Y(m.s) - p1[1]) < 1; })) capLo = X(0);
         if (wasVert) { if (p1[0] < capLo - 0.5 || p1[0] > capHi + 0.5) continue; }
         else {
           p1 = [Math.max(capLo, Math.min(capHi, p1[0])), p1[1]]; p2 = [Math.max(capLo, Math.min(capHi, p2[0])), p2[1]];
@@ -3545,6 +3579,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         });
       }); });
     });
+    /* In a quiz only an icon that is really showing takes the place of a line counter: a hidden answer does not. */
+    var iconAt = function (s, f) { return hint ? ms.some(function (m) { return m.s === s && m.f === f && m.kind.indexOf('ghost') < 0; }) : !!isDotAt[s + ':' + f]; };
     /* A bent path's vertical dashed line (root to corner) shows its running count at every string it crosses, on the side of the line its interval is on (the side its leg runs).
        Nothing is added where the same number already stands, where an icon sits on the line, or left of the nut. */
     if (cfg.counts && !quizOn) links.forEach(function (L) {
@@ -3556,10 +3592,10 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       for (var k = rs; k !== t.s; k += up ? -1 : 1) {
         var k2 = k + (up ? -1 : 1);
         vraw += up ? jump(k, k2) : -jump(k, k2);
-        if (isDotAt[k2 + ':' + rf] || isRootAt[k2 + ':' + rf]) continue;
+        if (iconAt(k2, rf) || isRootAt[k2 + ':' + rf]) continue;
         var txt = String(k2 === t.s ? L.corner : wrap12(vraw)), im = ink(txt), ty2 = g.y(k2), ny, nx;
-        if (Math.abs(k2 - rs) === 1 && k2 !== t.s) ny = up ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc; /* first string: same row as the numbers beside the root square */
-        else ny = (k2 === t.s ? up : k2 === 1) ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc; /* corner row: on the root's side of the horizontal line */
+        /* Going up: below each string. Going down: above each string. */
+        ny = up ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc;
         nx = alignX(txt, cx, toRight, !up, rW, -0.5);
         if (!toRight) nx = Math.max(nx, g.nut + 9 + txt.length * 4.7);
         var dup = numRec.some(function (e) { return e.textContent === txt && Math.abs(parseFloat(e.getAttribute('x')) - (nx + 1)) < 2.5 && Math.abs(parseFloat(e.getAttribute('y')) - ny) < 2.5; });
@@ -3582,9 +3618,9 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       for (var k = rs; k !== t.s; k += up ? -1 : 1) {
         var k2 = k + (up ? -1 : 1);
         vraw += up ? jump(k, k2) : -jump(k, k2);
-        if (k2 === t.s || isDotAt[k2 + ':' + rf] || isRootAt[k2 + ':' + rf]) continue; /* an icon there carries its own number */
+        if (k2 === t.s || iconAt(k2, rf) || isRootAt[k2 + ':' + rf]) continue; /* an icon there carries its own number */
         var txt = String(wrap12(vraw)), im = ink(txt), ty2 = g.y(k2);
-        var ny = (up || upMode) ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc;
+        var ny = up ? ty2 + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : ty2 - ROW_G_UP - im.desc;
         var nx = alignX(txt, cx, right, !up, rW, -0.5);
         if (!right) nx = Math.max(nx, g.nut + 9 + txt.length * 4.7);
         var have = false;
@@ -3597,6 +3633,15 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         });
         if (!have) cleanNum(nx, ny, txt, beside1(txt) ? 'middle' : (right ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !up);
       }
+    });
+    /* Quiz only: a straight line that ends where no icon is showing gets its count centred on the line, above (going up) or below (going down), on the row a square icon there would use. */
+    if (cfg.counts && st.hint) links.forEach(function (L) {
+      var rs = L.r.s, rf = L.r.f, t = L.t;
+      if (L.skip || rf < 0 || rf > g.frets || t.f !== rf || t.s === rs) return;
+      if (ms.some(function (m) { return m.s === t.s && m.f === t.f && m.kind.indexOf('ghost') < 0; })) return;
+      if (links.some(function (o) { return o.r.s === rs && o.r.f === rf && (o.t.s - t.s) * (t.s - rs) > 0; })) return; /* the line carries on: the side counters cover this string */
+      var cx = g.wheel ? X(rf) : L.rp.x;
+      cleanNum(cx - 1, g.y(t.s) + (t.s < rs ? -8 : 8), String(L.corner), 'middle', L.isNew ? numsNew : layer, L, t.s > rs);
     });
     /* An interval's count repeats the corner's spacing: same height off the horizontal line, and the same gap from the icon as the corner number has from the vertical line. */
     links.forEach(function (L) {
@@ -3722,7 +3767,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   ui.chips = function (label, items, selected, onchange, opts) {
     opts = opts || {};
     return h('div', { class: 'field wide' }, label && h('span', { class: 'lbl' }, label),
-      h('div', { class: 'chips' + (opts.single ? ' single' : '') }, items.map(function (it) {
+      h('div', { class: 'chips' + (opts.single ? ' single' : '') + (opts.iv ? ' ivchips' : '') }, items.map(function (it) {
         var on = selected.indexOf(it[0]) >= 0;
         var b = h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on),
           title: it[2] || '', onclick: function () {
@@ -3746,7 +3791,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     var ids = (opts && opts.ids) || E.CATEGORIES.slice(1);
     /* Every interval can be turned off by hand. Where an exercise needs at least one, turning off the last chip works like Clear:
        the buttons empty, the exercise keeps its last set, and the next pick becomes the whole selection. */
-    var chipOpts = Object.assign({}, opts || {});
+    var chipOpts = Object.assign({}, opts || {}, { iv: true });
     if (!chipOpts.single) chipOpts.onEmpty = function () { node.replaceWith(ui.intervalChips(label, [], onchange, opts)); onchange([]); }; /* an empty selection really is empty: no interval icons stay on the neck */
     var node = ui.chips(label, ids.map(function (id) {
       return [id, E.INTERVALS[id].abbr, E.INTERVALS[id].name, pcCol(E.parseNote(S.settings.root).pc + E.INTERVALS[id].semis)];
@@ -3793,6 +3838,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     tools.appendChild(rootsBtn);
     return node;
   };
+  /* The label the section has in the side menu (Horizontal, String Sets, Chords...): it is the main title of that section's box while no quiz is running. */
+  ui.sectionName = function (fallback) { var sc = IT.sections && IT.app && IT.sections[IT.app.current]; return sc && sc.short ? sc.short : fallback; };
   ui.rootOptions = E.ROOTS.map(function (r) { return [r, E.pretty(r)]; });
   /* Key / root picker: a vertical wheel. The chosen key always sits in the same spot (the middle); the other keys circle past it.
      The chosen key and its two neighbours are fully lit, the next two on each side fade, and the rest stay hidden until scrolled to.
@@ -4068,7 +4115,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       paused = false;
       app.board.set(Object.assign({ markers: [], heatQuiz: quizId, onTap: function (s, f, m) { A.unlock(); A.note(m); } }, spec.preview ? spec.preview() : {}));
       sl.bar([
-        h('p', { class: 'prompt' }, 'Ready to practise'),
+        h('p', { class: 'prompt' }, ui.sectionName('Ready to practise')),
         h('p', { class: 'hint' }, 'Adjust the settings, then start the quiz.'),
         h('div', { class: 'row' },
           h('span', { class: 'streaktag' }, 'Streak ', h('b', null, streak)),
@@ -4209,7 +4256,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 
   /* What the dashed lines join in a quiz question. With no root marked on the neck (Apply chord targets), the chord's roots near the answers are used. */
   ui.hint = function (q, waiting) {
-    if (q.rootPos) return { roots: [q.rootPos], targets: q.solutions, waiting: waiting };
+    if (q.rootPos) return { roots: [q.rootPos], targets: q.solutions, waiting: waiting, dir: q.dir || (q.distance ? (q.distance > 0 ? 1 : -1) : 0) };
     var c = q.quizContext; if (!c || c.rootPc == null) return null;
     var lo = q.range ? q.range[0] : 0, hi = q.range ? q.range[1] : S.settings.frets;
     var roots = E.positions({ pc: c.rootPc, fretMin: lo, fretMax: hi }).filter(function (r) {
@@ -4229,6 +4276,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       mode: st.difficulty === 'anywhere' ? 'pc' : 'exact', rootStrings: st.strings, targetStrings: st.strings,
       weight: function (id) { return S.weight(id, 'neck'); }, avoid: prev && prev.key
     }, cfg);
+    base.mode = 'pc'; /* every quiz accepts the note in any octave, on any spot its strings and frets allow */
     var q = E.makeQuestion(base);
     if (!q) return null;
     var i = E.INTERVALS[q.interval], tone = ui.tone(q.root, 'R');
@@ -4241,7 +4289,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     return {
       key: q.key, interval: q.interval, solutions: q.solutions, rootPos: q.rootPos, tone: target, quizContext: qCtx,
       title: title, skill: 'neck',
-      hint: q.mode === 'pc' ? 'Any octave counts. The marked root is your landmark.'
+      hint: q.mode === 'pc' ? 'Any octave ' + word + ' the root counts. The marked root is your landmark.'
         : below ? 'Measure from the marked root. The ' + i.abbr + ' is ' + i.semis + ' semitones above the root, so below it the pitch is exactly ' + span + ' semitones lower (12 \u2212 ' + span + ' = ' + i.semis + ').'
         : 'Measure from the marked root. The pitch must be exactly ' + i.semis + ' semitones higher.',
       markers: [ui.marker(q.rootPos, tone, 'root question')],
@@ -4403,7 +4451,6 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           })(h('div', { class: 'row fields' },
             ui.seg('Task', [['int','Intervals'],['roots','Roots']], findingRoots ? 'roots' : 'int', function (v) { loc.kind = v; app.preset = null; app.refresh(); }),
             ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
-            ui.seg('Difficulty', [['anywhere','Octave'],['exact','Pitch']], st.difficulty, function (v) { st.difficulty = v; app.changed(); }),
             ui.rootPicker('Root', st.root, function (v) {
               st.randomRoot = false; st.root = v; app.changed(); }))),
           !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
@@ -4930,7 +4977,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
           var idleStats = h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(s.c, s.a))),
             h('span', null, 'Answered ', h('b', null, s.a)));
           ear.paused = false;
-          sl.bar([h('p', { class: 'prompt' }, 'Listen and name'),
+          sl.bar([h('p', { class: 'prompt' }, ui.sectionName('Listen and name')),
             h('p', null, 'Turn your sound up. On iPhone, check the volume buttons.'),
             h('div', { class: 'row' }, h('span', { class: 'streaktag' }, 'Streak ', h('b', null, ear.streak)),
               ui.btn('Start listening', next, 'primary big startquiz')), idleStats]);
@@ -5080,7 +5127,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       }
       function quizIdle() {
         var s = S.section('chords');
-        qsl.bar([h('p', { class: 'prompt' }, 'Ready to practise'),
+        qsl.bar([h('p', { class: 'prompt' }, ui.sectionName('Ready to practise')),
           h('p', { class: 'hint' }, 'One tone of ' + ch.name + ' is lit without a label. Name its interval.'),
           h('div', { class: 'row' }, ui.btn('Start quiz', quizStart, 'primary big startquiz')),
           h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(s.c, s.a))), h('span', null, 'Answered ', h('b', null, s.a)))]);
@@ -5487,7 +5534,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       }, 'primary'), ui.btn('Stop', function () { cancel(); A.stop(); })),
       h('p', { class: 'hint' }, 'Aim for the 3rd or ♭7 of each chord as it arrives. Use the target quiz to drill them.'))];
     var qd = targeting(app, [], true), qs = S.section('apply');
-    ui.fill(qd.node, h('p', { class: 'prompt' }, 'Target quiz'),
+    ui.fill(qd.node, h('p', { class: 'prompt' }, ui.sectionName('Target quiz')),
       h('p', { class: 'hint' }, 'A bar and one of its chord tones come up. Find it on the neck.'),
       h('div', { class: 'row' }, ui.btn('Start quiz', function () { cancel(); A.stop(); qd.next(); }, 'primary big startquiz')),
       h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(qs.c, qs.a))), h('span', null, 'Answered ', h('b', null, qs.a))));
@@ -6182,6 +6229,42 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
         var first = after[0], fb = first.getBoundingClientRect(), want = toolsBottom + (app.current === 'explore' ? 12 : GAP_BELOW), /* Explore sits a little tighter so its box can be exactly as tall as the Locate box */ dy = Math.round((want - fb.top) / z);
         if (dy < 0) first.style.marginTop = (parseFloat(getComputedStyle(first).marginTop) / 1 + dy) + 'px';
       }
+      /* Explore: Reset / Clear sit to the right of the Dot labels buttons, and the All / Roots only / Hear selection row moves up closer to the interval buttons (the text under it stays where it was). */
+      if (app.current === 'explore') {
+        var exTools = kg && kg.querySelector('.ivtools'), exRow = card.querySelector(':scope > .row:not(.fields)'), exNote = card.querySelector(':scope > p.readout');
+        var exBtns = exRow ? Array.prototype.filter.call(exRow.children, function (n) { return n.getBoundingClientRect().width; }) : [];
+        if (exTools) {
+          exTools.style.translate = '';
+          /* Lifted above the row beside it and click-through itself (only its buttons catch clicks), so it never blocks the row's buttons. */
+          exTools.style.position = 'relative'; exTools.style.zIndex = '2'; exTools.style.pointerEvents = 'none';
+          Array.prototype.forEach.call(exTools.querySelectorAll('button'), function (n) { n.style.pointerEvents = 'auto'; });
+        }
+        if (exTools && exBtns.length) {
+          var tb0 = Array.prototype.filter.call(exTools.querySelectorAll('button'), function (n) { return n.getBoundingClientRect().width; });
+          if (tb0.length) {
+            var ivBot = iv.getBoundingClientRect().bottom, rb0 = exRow.getBoundingClientRect();
+            var upBy = (rb0.top - (ivBot + 21 * z)) / z; /* 21px between the interval buttons and the row */
+            if (upBy > 0) {
+              exRow.style.marginTop = (parseFloat(getComputedStyle(exRow).marginTop) - upBy) + 'px';
+              if (exNote) exNote.style.marginTop = (parseFloat(getComputedStyle(exNote).marginTop) + upBy) + 'px';
+            }
+            if (exNote) { exNote.style.position = 'relative'; exNote.style.top = '3px'; } /* the "Tap a root..." text sits 3px lower, without changing the box height */
+            var dotSeg = card.querySelector(':scope > .row.fields .seg') || exBtns[exBtns.length - 1], lastB = dotSeg.getBoundingClientRect(), rowMid = (lastB.top + lastB.bottom) / 2; /* Reset / Clear sit beside the Dot labels buttons */
+            var tl = Math.min.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().left; })), tt = Math.min.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().top; })), tbm = Math.max.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().bottom; }));
+            exTools.style.translate = ((lastB.right + 25 * z - tl) / z) + 'px ' + ((rowMid - (tt + tbm) / 2) / z) + 'px';
+          }
+        }
+      }
+      /* String Sets: the Combinations / Move controls sit the same distance under the interval buttons as the String Sets buttons sit above the Intervals title. */
+      if (app.current === 'sets') {
+        var sfr = card.querySelector(':scope > .row.fields'), sRow = card.querySelector(':scope > .setsrow'), sTitle = kg && kg.querySelector('.field.wide > .lbl');
+        if (sfr && sRow && sTitle && sfr.getBoundingClientRect().height) {
+          var topBtnB = Math.max.apply(null, Array.prototype.map.call(sRow.querySelectorAll('button'), function (e) { return e.getBoundingClientRect().bottom; }));
+          var want = iv.getBoundingClientRect().bottom + (sTitle.getBoundingClientRect().top - topBtnB);
+          var sLbl = sfr.querySelector('.lbl'), lift = (sLbl.getBoundingClientRect().top - want) / z;
+          if (isFinite(lift)) { var tx = sfr.style.translate ? sfr.style.translate.split(' ')[0] : '0px'; sfr.style.translate = tx + ' ' + (-lift) + 'px'; }
+        }
+      }
     });
   }
   /* Apply > Chord targets: the "Which chords" title is centred over the buttons beneath it (measured, so it holds at any width or zoom). */
@@ -6434,8 +6517,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     /* Chromatic button cycles: off, Notes, Degrees, Intervals. */
     var b = $('chroma'), m = S.settings.chroma, on = !!m;
     if (m === true) m = S.settings.chroma = 'note';
-    b.textContent = !on ? '♯♭' : m === 'degree' ? 'Deg' : m === 'interval' ? 'Int' : 'Notes';
-    b.title = !on ? 'Show every note on the neck' : 'Every note shown as ' + (m === 'degree' ? 'degrees' : m === 'interval' ? 'intervals' : 'note names') + '. Wheel to change, click to reset.';
+    b.textContent = '♯♭';
+    b.title = on ? 'Hide the chromatic notes' : 'Show every note on the neck, using the label type';
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
     accidButton();
@@ -6444,7 +6527,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   function accidButton() {
     var m = S.settings.accidentals || 'auto', b = $('accid'); if (!b) return;
     E.setAccidentals(m);
-    var notesOn = S.settings.chroma === 'note' || S.settings.chroma === true || S.settings.labels === 'note'; /* Notes showing on the neck */
+    var notesOn = S.settings.labels === 'note'; /* Notes showing on the neck */
     b.disabled = !notesOn;
     b.querySelectorAll('span').forEach(function (o) { o.classList.toggle('on', o.getAttribute('data-acc') === m); });
     var t = m === 'sharp' ? 'Notes shown with sharps (♯)' : m === 'flat' ? 'Notes shown with flats (♭)' : 'Notes spelled by key (default)';
@@ -6453,18 +6536,14 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
   function quizQ() { return (app.board && app.board.state && app.board.state.hint) || null; }
   /* While a question waits, the first press of either button shows the lines and their numbers. */
   function peekShow() {
-    var q = quizQ(); if (!q || !q.waiting || (IT.peek && (S.settings.paths || S.settings.counts))) return false;
-    IT.peek = true; if (!S.settings.paths && !S.settings.counts) S.settings.paths = S.settings.counts = true;
-    if (!S.settings.counts) S.settings.counts = true;
-    S.save(); pathsButton(); app.board.draw(); return true;
+    return false; /* the lines are no longer held back while a question waits, so there is nothing to reveal */
   }
   /* The Semitones button hides them again. */
   function peekHide() {
-    var q = quizQ(); if (!q || !q.waiting || !IT.peek) return false;
-    IT.peek = false; app.board.draw(); pathsButton(); return true;
+    return false;
   }
   function pathDirButton() {
-    var q = quizQ(), b = $('pathdir'), m = S.settings.pathDir || 'up', off = app.current === 'heatmap' || (q && q.waiting && !IT.peek) || (!q && app.current === 'horizontal') || !S.settings.paths; /* off on Horizontal, and while the dashed lines are off */
+    var q = quizQ(), b = $('pathdir'), m = S.settings.pathDir || 'up', off = app.current === 'heatmap' || (!q && app.current === 'horizontal') || !S.settings.paths; /* off on Horizontal, and while the dashed lines are off */
     /* One button, one face per mode: up triangle, down triangle, or both. */
     var tri = function (pts) { return '<polygon points="' + pts + '"/>'; };
     var face = m === 'both' ? tri('5,0 10,8 0,8') + tri('5,17 10,9 0,9') : tri(m === 'down' ? '5,12.5 10,4.5 0,4.5' : '5,4.5 10,12.5 0,12.5');
@@ -6491,7 +6570,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     oct3Button();
     var b = $('semi'), off = app.current === 'heatmap';
     var q = quizQ(), waiting = !!(q && q.waiting), hz = !q && app.current === 'horizontal', lines = S.settings.paths && !hz; /* Horizontal: Counts or Off only, except in a quiz */
-    var m = waiting && !IT.peek ? 'off' : lines && S.settings.counts ? 'both' : lines ? 'paths' : S.settings.counts ? 'counts' : 'off', live = m !== 'off' && !off;
+    var m = lines && S.settings.counts ? 'both' : lines ? 'paths' : S.settings.counts ? 'counts' : 'off', live = m !== 'off' && !off;
     var lbl = m === 'both' ? 'Both' : m === 'paths' ? 'Semitones' : m === 'counts' ? 'Counts' : 'Off';
     if (!b.firstChild || !b.querySelector('.sm-ico')) b.innerHTML = '<svg class="sm-ico" viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path class="sm-line" d="M1 3.5H19.5V21"/><g class="sm-num"><text class="sm-t" x="9" y="17">9</text></g></svg>';
     b.classList.toggle('sm-num-on', m === 'both' || m === 'counts'); b.classList.toggle('sm-line-on', m === 'both' || m === 'paths');
@@ -6499,7 +6578,6 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     b.classList.toggle('on', live); b.setAttribute('aria-pressed', String(live)); b.disabled = off;
     b.setAttribute('aria-label', 'Semitones: ' + lbl.toLowerCase());
     b.title = off ? 'Not available on the Heat Map'
-      : waiting ? (IT.peek ? 'Showing for this question. Click to hide, wheel to change.' : 'Click to show the dashed lines and numbers for this question (they point to the answer).')
       : hz ? 'Horizontal: Counts or Off. Click or wheel to change.'
       : m === 'both' ? 'Dashed lines and count numbers. Wheel to change, click to reset.'
       : m === 'paths' ? 'Dashed lines from the root to each active interval. Wheel to change, click to reset.'
@@ -6521,7 +6599,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       o.classList.toggle('on', S.settings.labels === o.getAttribute('data-labels'));
     });
     var names = { note: 'note names', degree: 'scale degrees', interval: 'intervals' };
-    var text = 'Fretboard labels: ' + names[S.settings.labels] + '. Click to reset to degrees; wheel to switch.';
+    var text = 'Fretboard labels: ' + names[S.settings.labels] + '. Click or wheel to switch.';
     $('lblcycle').title = text; $('lblcycle').setAttribute('aria-label', text);
     accidButton();
   }
@@ -6644,13 +6722,12 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     $('metro').addEventListener('click', function () { if (A.metroOn) A.metroStop(); else A.metroStart(); metroButton(); });
     /* Cycling buttons: click = next, wheel down = next, wheel up = previous, right-click = previous (all wrap round). */
     function stepChroma(dir) {
-      var order = [false, 'note', 'degree', 'interval'], m = S.settings.chroma, i = !m ? 0 : order.indexOf(m === true ? 'note' : m);
+      var order = [false, 'note'], i = S.settings.chroma ? 1 : 0; /* on / off only: the label type button picks what is shown */
       if (i + dir < 0 || i + dir >= order.length) return; /* wheel stops at both ends, no wrapping */
       S.settings.chroma = order[i + dir];
       S.save(); chromaButton(); app.board.draw();
     }
     function stepSemi(dir) {
-      var q = quizQ(); if (q && q.waiting) { if (!IT.peek) { if (dir > 0) peekShow(); return; } if (dir < 0 && S.settings.paths && S.settings.counts) { peekHide(); return; } } /* hidden reads as Off */
       /* Wheel order: Off, Both, Semitones (lines), Counts. Stops at both ends, no wrapping. */
       if (app.current === 'horizontal') { var on = dir > 0; if (!!S.settings.counts === on) return; S.settings.counts = on; S.save(); pathsButton(); app.board.draw(); return; } /* down = Counts, up = Off */
       var order = ['off', 'both', 'paths', 'counts'], cur = S.settings.paths && S.settings.counts ? 'both' : S.settings.paths ? 'paths' : S.settings.counts ? 'counts' : 'off';
@@ -6697,7 +6774,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
       if (S.settings.paths && S.settings.pathDir === 'both') return;
       S.settings.paths = true; S.settings.pathDir = 'both'; S.save(); pathsButton();
     }, true);
-    $('lblcycle').addEventListener('click', function () { S.settings.labels = 'degree'; app.changed(); labelButtons(); }); /* click = back to default (degrees, the middle one) */
+    $('lblcycle').addEventListener('click', function () { stepLabels(1, true); }); /* click = next: P1, 2°, C */
     $('lblcycle').addEventListener('labelstep', function (e) { stepLabels(e.detail, false); }); /* wheel stops at both ends */
     $('gear').addEventListener('click', function () { $('sheet').hidden = false; settings(); $('close').focus(); });
     var close = function () { $('sheet').hidden = true; $('gear').focus(); };
@@ -7311,7 +7388,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #app #facts2 .facts tr.flag td { color: #8a1f14; }
 .tspick { position: relative; }
 .tsbtn { background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; min-height: 38px; min-width: 62px; font-size: 16px; white-space: nowrap; cursor: pointer; }
-.tsbtn::after { content: '\2304'; margin-left: 8px; }
+.tsbtn::after { content: ''; display: inline-block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); margin-left: 14px; vertical-align: 3px; } /* same thin chevron as the other dropdowns */
 .tsmenu { position: absolute; top: 100%; left: 0; z-index: 50; min-width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 4px 0; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
 .tsmenu[hidden] { display: none; }
 .tsmenu button { display: flex; gap: 6px; width: 100%; background: none; border: 0; padding: 4px 12px 4px 8px; font-size: 16px; text-align: left; white-space: nowrap; cursor: pointer; }
@@ -7537,7 +7614,7 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
     if (!bb.width) return;
     var h1 = header.querySelector('.brand h1'), wh = document.getElementById('where');
     var lab = 16 + Math.max(h1 ? h1.scrollWidth : 0, wh ? wh.scrollWidth : 0); /* right edge of the app label */
-    var a = document.getElementById('lblcycle'), z = document.getElementById('accid');
+    var a = document.getElementById('chroma'), z = document.getElementById('accid');
     if (!a || !z) return;
     var Wc = z.getBoundingClientRect().right - a.getBoundingClientRect().left, W = hb.width, cx = bb.left + bb.width / 2 - hb.left;
     var vl = Math.max(bb.left, hb.left), vr = Math.min(bb.right, hb.right); if (vr > vl) cx = (vl + vr) / 2 - hb.left; /* centre over the part of the neck that is on screen, so zoom cannot push the buttons off */
