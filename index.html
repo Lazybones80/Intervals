@@ -170,7 +170,6 @@ select, input[type=number], textarea { background: var(--raise); border: 1px sol
 input[type=number] { width: 76px; }
 textarea { width: 100%; font-size: 16px; }
 .btn { background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 8px 14px; min-height: 40px; cursor: pointer; transition: background .15s, border-color .15s; }
-.btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--brass); border-color: var(--brass); color: #fff; font-weight: 600; }
 .btn.on { border-color: var(--brass); }
 .btn.big { padding: 12px 22px; font-size: 17px; }
@@ -204,7 +203,8 @@ textarea { width: 100%; font-size: 16px; }
 .answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 8px; }
 .answers.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .answers.centered { display: flex; flex-wrap: wrap; justify-content: center; } /* chord quiz: the answer blocks sit in the middle of the box */
-.answers.centered > * { flex: 0 1 164px; }
+.answers.centered { justify-content: center; margin-left: auto; margin-right: auto; gap: 8px; }
+.answers.centered > * { flex: 0 1 92px; min-width: 0; padding-left: 4px; padding-right: 4px; } /* narrow blocks, so three sit in one centred row clear of the Reset / Clear / Map column */
 .answer { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; }
 .answer b { font: 700 18px var(--display); }
 .answer small { font-size: 11px; color: var(--muted); }
@@ -216,6 +216,10 @@ textarea { width: 100%; font-size: 16px; }
 table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .facts th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .facts td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mscroll { max-height: 290px; overflow-y: auto; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.mscroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.mscroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.mscroll th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 .facts tr.flag td { color: var(--bad); }
 .facts.compact th, .facts.compact td { padding: 3px 8px 3px 0; }
 .facts.compact th { white-space: normal; vertical-align: bottom; font-size: 12px; }
@@ -370,7 +374,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 #panel { zoom: .82; }
 .dailycols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 /* Today and Curriculum boxes, condensed: same content, tighter rows. */
-.dright .facts.compact td, .dright .facts.compact th { padding-top: 3px; padding-bottom: 3px; }
+.dright .facts.compact td, .dright .facts.compact th, .dleft .facts.compact td, .dleft .facts.compact th { padding-top: 3px; padding-bottom: 3px; }
 .dright .card > p { margin-top: 4px; margin-bottom: 4px; }
 .dright .card > .field.wide { margin-top: 6px; }
 .dright .checklist { margin-top: 6px; }
@@ -392,6 +396,17 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 #panel > .card { flex: 0 0 100%; max-width: 760px; }
 #panel > .subnav { justify-content: safe center; max-width: none; }
 #panel > .stats { justify-content: center; max-width: none; }
+#panel > .applyhead { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 16px; margin: -4px 0 -8px; }
+#panel > .applyhead > .stats { grid-column: 1; justify-content: flex-start; margin: 0; }
+#panel > .applyhead > .subnav { grid-column: 2; margin: 0; max-width: 100%; }
+#panel > .applyhead > .subnav { justify-content: safe center; }
+#panel > .applyhead.hmhead { grid-template-columns: minmax(0, 1fr); }
+#panel > .applyhead.hmhead > .subnav { grid-column: 1; }
+/* Heat Map tabs: exactly as wide as the two boxes below (same 760px cap each + gap), spread evenly across it, text scaling down to fit before it ever scrolls. */
+#panel > .applyhead.hmhead { max-width: 1536px; container-type: inline-size; min-height: 36.3px; } /* the Apply header row's height, kept when the text shrinks */
+#panel > .applyhead.hmhead > .subnav { justify-content: space-evenly; width: 100%; }
+#panel > .applyhead.hmhead > .subnav button { font-size: clamp(10px, .96cqw, 14px); padding-left: .5em; padding-right: .5em; }
+@media (max-width: 1100px) { #panel > .applyhead { grid-template-columns: minmax(0, 1fr); row-gap: 2px; } #panel > .applyhead > .stats { justify-content: center; } #panel > .applyhead > .subnav { grid-column: 1; } }
 @media (min-width: 901px) {
   #panel > .card { flex: 0 0 calc(50% - 8px); }
 }
@@ -427,7 +442,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 .card.hasquiz:not(:has(.drill .startquiz)) > .quizhead { display: none; }
 .quizbadge { display: inline-block; padding: 1px 9px; border-radius: 10px; background: var(--brass); color: #fff; font: 700 11px var(--display); letter-spacing: .12em; }
 /* Start button sits in the top right corner of the box. */
-.btn.startquiz { position: absolute; top: 16px; right: 14px; min-height: 36px; padding: 6px 18px; font-size: 15px; }
+.btn.startquiz { position: absolute; top: 16px; right: 14px; min-height: 36px; min-width: 110px; text-align: center; padding: 6px 18px; font-size: 15px; }
 .row:has(> .startquiz) { margin: 0; }
 .streaktag { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 4px; }
 .streaktag b { color: var(--text); }
@@ -533,7 +548,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 #panel[data-sec="heatmap"] .ivcard .ivgrid { border-spacing: 2px 2px; font-size: 12px; }
 #panel[data-sec="heatmap"] .ivcard .ivgrid th { font-size: 13px; padding: 2px 4px; }
 .ivgrid .pick { cursor: pointer; }
-.ivgrid td.pick:hover, .ivgrid th.pick:hover { outline: 1px solid var(--muted); outline-offset: 0; border-radius: 4px; }
+.ivgrid td.pick:hover, .ivgrid th.pick:hover { outline: none; }
 .ivgrid th.pick:focus-visible, .ivgrid td.pick:focus-visible { outline: 2px solid #5aa0ff; border-radius: 4px; }
 .ivgrid thead th.selk, .ivgrid th.ivname.seli { background: rgba(120,160,255,.18); border-radius: 4px; }
 .ivgrid td.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; border-radius: 4px; }
@@ -542,7 +557,7 @@ table.facts { border-collapse: collapse; width: 100%; font-size: 13px; font-vari
 .shapegrid th { font-size: 11px; font-weight: 600; line-height: 1.15; padding: 2px 1px; color: var(--muted); text-align: center; }
 .shapegrid th.ivname { width: 34px; font-size: 13px; font-weight: 700; }
 .shapegrid th.pick { cursor: pointer; border-radius: 4px; }
-.shapegrid th.pick:hover { outline: 1px solid var(--muted); }
+.shapegrid th.pick:hover { outline: none; }
 .shapegrid th.selr { background: rgba(120,160,255,.18); }
 td.shcell { text-align: center; padding: 2px 1px; border-radius: 4px; cursor: pointer; line-height: 1.15; color: var(--text);
   background: hsl(18 88% 52% / calc(.07 + .6 * var(--hv, 1))); }
@@ -552,7 +567,7 @@ td.shcell.none { background: rgba(255,255,255,.03); color: var(--muted); cursor:
 td.shcell.none:hover { outline: none; }
 td.shcell.done { background: rgba(255,255,255,.04); color: var(--muted); }
 td.shcell.tot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
-td.shcell:hover { outline: 1px solid var(--muted); }
+td.shcell:hover { outline: none; }
 td.shcell:focus-visible { outline: 2px solid #5aa0ff; }
 td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
 .shapegrid .dots { display: block; white-space: nowrap; font-size: 0; }
@@ -565,6 +580,10 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
 .sumgrid th.ivname { font-size: 13px; font-weight: 700; }
 .sumgrid td { text-align: center; padding: 3px 6px; font-size: 13px; }
 .sumgrid td.shcell { width: 40%; }
+/* Chord Mastery: same table height for every chord (the tallest state, All chords = 9 rows + header); fewer rows share it equally. */
+.sumgrid.chordtbl { height: auto; }
+.sumgrid.chordtbl tbody tr { height: calc(234px / var(--n, 9)); }
+.chordcard .hint { min-height: 5.2em; }
 #panel[data-sec="heatmap"] .ivcard > .field, #panel[data-sec="heatmap"] .hmcard > h3 + .field { flex-direction: row; align-items: center; justify-content: center; gap: 16px; margin: 0 auto 3px; width: fit-content; }
 #panel[data-sec="heatmap"] .hmcard > h3 + .field .lbl, #panel[data-sec="heatmap"] .ivcard > .field .lbl { margin: 0; }
 #panel[data-sec="heatmap"] .hmcard .chips { gap: 3px; }
@@ -647,7 +666,7 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
   box-shadow: 0 3px 8px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 5px rgba(0,0,0,.25);
   transition: border-color .15s, background .15s, box-shadow .15s, color .15s !important;
 }
-:is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip):hover { border-color: color-mix(in srgb, var(--c) 62%, #2b3044); }
+:is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip):hover { border-color: color-mix(in srgb, var(--c) 36%, #2b3044); }
 :is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip).on {
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, #272c40) 0%, color-mix(in srgb, var(--c) 17%, #1d2133) 100%);
   border-color: color-mix(in srgb, var(--c) 88%, #2b3044);
@@ -663,7 +682,7 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
   color: var(--c);
   box-shadow: 0 3px 8px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 5px rgba(0,0,0,.25);
 }
-.answer:not(.good):not(.bad):hover { border-color: color-mix(in srgb, var(--c) 62%, #2b3044); }
+.answer:not(.good):not(.bad):hover { border-color: color-mix(in srgb, var(--c) 36%, #2b3044); }
 .answer b { font-weight: 500; }
 .answer.good, .answer.bad { border-radius: 11px; box-shadow: 0 3px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15); }
 /* String Sets: interval row sits at the same height as on the other tabs; the extra space is taken back from the gap above the G-B box, so the box keeps its size. */
@@ -757,7 +776,7 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
 .sf-how .sh-foot { text-align: center; padding-top: 4px; }
 /* Explore box title: floats at the top centre, like the other box's title, so nothing reflows; the Dot labels buttons sit below it. */
 #panel[data-sec="explore"] > section.card:first-of-type { position: relative; }
-#panel[data-sec="explore"] .card > h3.exp-title { position: absolute; top: 21px; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+#panel[data-sec="explore"] .card > h3.exp-title { position: absolute; top: 10px; left: 0; right: 0; height: 40px; margin: 0; font-size: 18px; line-height: 40px; text-align: center; pointer-events: none; }
 #panel[data-sec="explore"] .card > .row.fields > .field:first-child { flex: 0 0 100%; align-items: center; }
 .semiformula text { text-anchor: middle; dominant-baseline: central; }
 .semiformula .sf-ico { fill: none; stroke: var(--muted); stroke-width: 1; }
@@ -798,8 +817,9 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
 #app > header, #app #nav { background: #151c2b; }
 #board#board { background: #121a29; }
 /* The neck has no native scroll bar (it would take height from the fretboard). A thin click-and-drag bar is painted over the bottom border instead. */
-#board#board { scrollbar-width: none; background-image: linear-gradient(#4d8dff, #4d8dff), linear-gradient(#242d40, #242d40); background-repeat: no-repeat; background-size: var(--mw, 0px) 3px, var(--tw, 0px) 3px; background-position: var(--mx, 0px) 100%, 0 100%; }
+#board#board { scrollbar-width: none; background-image: linear-gradient(#242d40, #242d40), linear-gradient(#151c2b, #151c2b); background-repeat: no-repeat; background-size: var(--mw, 0px) 3px, var(--tw, 0px) 3px; background-position: var(--mx, 0px) 100%, 0 100%; }
 #board.onbar { cursor: pointer; }
+#board#board.onbar { background-size: var(--mw, 0px) 6px, var(--tw, 0px) 6px; } /* the bar thickens while the pointer is over it */
 #board#board::-webkit-scrollbar { display: none; }
 .gutter, .outside { fill: #121a29; }
 .mk .body { stroke: #121a29; }
@@ -809,12 +829,16 @@ td.shcell.sel { outline: 2px solid #5aa0ff; outline-offset: -1px; }
 :is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip),
 .answer:not(.good):not(.bad) { background: linear-gradient(180deg, #26324a 0%, #1c2638 100%); border-color: color-mix(in srgb, var(--c) 36%, #2e3a51); }
 :is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip):hover,
-.answer:not(.good):not(.bad):hover { border-color: color-mix(in srgb, var(--c) 62%, #2e3a51); }
+.answer:not(.good):not(.bad):hover { border-color: color-mix(in srgb, var(--c) 36%, #2e3a51); }
 :is(.chip, .chips .btn.chip, #panel .chip, #panel[data-sec="heatmap"] .hmcard .chip, #panel[data-sec="heatmap"] .hmcard .chips .btn.chip).on {
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, #26324a) 0%, color-mix(in srgb, var(--c) 17%, #1c2638) 100%);
   border-color: color-mix(in srgb, var(--c) 88%, #2e3a51);
 }
 #panel[data-sec="explore"] .readout { margin-top: 0; }
+/* Chord Mastery buttons: the mouse never changes them (no grey hover outline, no fade that flickers when the wheel redraws the card). Only the chosen chord is outlined, in blue. */
+#panel#panel .chordpick .chip.chip { --c: #aab0bd; border-color: color-mix(in srgb, #aab0bd 36%, #2e3a51) !important; transition: none !important; }
+#panel#panel .chordpick .chip.chip:hover, #panel#panel .chordpick .chip.chip:active { border-color: color-mix(in srgb, #aab0bd 36%, #2e3a51) !important; background: linear-gradient(180deg, #26324a 0%, #1c2638 100%); box-shadow: 0 3px 8px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 5px rgba(0,0,0,.25); }
+#panel#panel .chordpick .chip.chip.on, #panel#panel .chordpick .chip.chip.on:hover, #panel#panel .chordpick .chip.chip.on:active, #panel#panel .chordpick .chip.chip:focus-visible { border-color: var(--brass) !important; outline: none !important; color: #6ea8ff; background: linear-gradient(180deg, color-mix(in srgb, var(--brass) 26%, #26324a) 0%, color-mix(in srgb, var(--brass) 14%, #1c2638) 100%); box-shadow: 0 3px 9px rgba(0,0,0,.5), 0 0 12px color-mix(in srgb, var(--brass) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 5px rgba(0,0,0,.2); }
 /* Icons never get a white outline, whatever state they are in. */
 .mk .body, .mk.question .body, .mk.reveal .body, .mk.ask .body, .mk.below .body { stroke: #121a29; }
 .mk.correct .body { stroke: var(--good); }
@@ -846,6 +870,8 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #panel .keywheel-field.kw-flat { margin-top: 10px; }
 #panel .keywheel-field.kw-flat .keywheel { width: auto; height: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 auto; }
 #panel .keywheel-field.kw-flat .keywheel .chip.kw { position: static !important; translate: none !important; opacity: 1 !important; pointer-events: auto !important; width: 44px; min-width: 44px; }
+/* The tiles are built in their wheel positions and only then flattened into this row (after a layout read), which made them swoop into place on every redraw. No translate / opacity transition here, so the row simply appears where it belongs; colour and border fades stay. */
+#panel .keywheel-field.kw-flat .keywheel .chip.kw { transition: border-color .15s, background .15s, box-shadow .15s, color .15s !important; }
 .keyiv > .keywheel-field, .keyiv > .field.wide { display: contents; }
 .keyiv > .keywheel-field > .lbl { grid-column: 1; grid-row: 1; justify-self: center; }
 .keyiv > .keywheel-field > .keywheel { grid-column: 1; grid-row: 2 / 5; }
@@ -939,9 +965,26 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts th, #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td { text-align: left; padding-left: 0; padding-right: 8px; white-space: normal; }
 #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:first-child, #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(3), #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(4), #panel[data-sec="chords"] .card.keep > .tablewrap > table.facts td:nth-child(5) { white-space: nowrap; }
 #panel[data-sec="chords"] .cd-fields { margin-bottom: 0; }
+/* Voicing changer: nothing in it may move when a value changes. "Set of" + "Strings" stay together as one unit, the Strings box has one fixed width (it used to follow the longest option in its list, so the button slid under the pointer and the row re-wrapped), and the pager label fills the space between equal-width Previous / Next buttons. */
+/* Inversion / Set of / Strings and the pager share one box as wide as that control row, so Previous and Next sit flush with the outer edges of the controls above them. */
+#panel[data-sec="chords"] .cc-vbox { width: fit-content; max-width: 100%; margin: 0 auto; }
+#panel[data-sec="chords"] .cc-pair { display: flex; align-items: flex-end; gap: 12px; flex-wrap: nowrap; }
+#panel[data-sec="chords"] #cc-set { width: 112px; min-width: 112px; max-width: none; }
+#panel[data-sec="chords"] .pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+#panel[data-sec="chords"] .pager > .btn { min-width: 0; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+#panel[data-sec="chords"] .pager > .btn:first-child { justify-self: start; }
+#panel[data-sec="chords"] .pager > .btn:last-child { justify-self: end; }
+#panel[data-sec="chords"] .pager > span { justify-self: center; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; } /* the label sits on the exact centre line of the card whatever the two buttons' widths */
+/* Everything under the pager shares that centre line and wraps instead of running off the card. */
+#panel[data-sec="chords"] .cc-detail { text-align: center; }
+#panel[data-sec="chords"] .pager { margin-top: 15px !important; margin-bottom: 12px !important; } /* breathing room under the Voicing n of N row, pushing the three rows below it down */
+/* The three rows (inversion, notes, frets) are evenly spaced: same line height, same gap between each. */
+#panel[data-sec="chords"] .cc-detail > p { margin-top: 0 !important; margin-bottom: 0 !important; line-height: 1.3; }
+#panel[data-sec="chords"] .cc-detail > p + p { margin-top: 8px !important; }
+#panel[data-sec="chords"] .cc-detail > p { box-sizing: border-box; width: 100%; max-width: 100%; margin-left: auto; margin-right: auto; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 #panel[data-sec="chords"] .cd-btns { margin-top: 30px; justify-content: center; gap: 22px; }
 #panel[data-sec="chords"] .cd-btns .btn { min-width: 110px; }
-#panel[data-sec="chords"] .cd-read { margin-top: 26px; text-align: center; }
+#panel[data-sec="chords"] .cd-read { margin-top: 16px; margin-bottom: 14px; text-align: center; } /* the info line sits midway between the Strum / Arpeggio buttons and the Inversion label, and the Inversion row stays where it was */
 #panel[data-sec="chords"] .cd-read .readout { margin: 0; }
 #panel[data-sec="chords"] .cd-read, #panel[data-sec="chords"] .cd-read .readout { box-sizing: border-box; width: 100%; max-width: 100%; margin-left: auto; margin-right: auto; text-align: center; text-wrap: balance; overflow-wrap: anywhere; } /* the info line always wraps and centres on the same axis as the title, chord formula and buttons */
 #panel[data-sec="chords"] section.card > .keyiv { margin-top: calc(10px + var(--match-dy, 0px)); } /* --match-dy: live offset that puts the chosen key level with the Vertical reference (set by followRef) */
@@ -950,6 +993,9 @@ svg [stroke-dasharray], .link, .mk.below .body, .mk.ghost .body { stroke: var(--
 /* Heat Map: the Quiz list sits in the box's top-right corner, with the "Quiz" label on its right. */
 #panel[data-sec="heatmap"] .hmcard > h3 + .field { left: auto; right: 6px; flex-direction: row-reverse; }
 @container (max-width: 500px) { #panel[data-sec="heatmap"] .hmcard > h3 + .field { justify-content: flex-start; margin: 0 0 2px auto; } }
+/* Heat Map quiz picker: no "Quiz" caption (it stays available to screen readers), and the select sits in the top-right corner level with the "Heat Map" title, the same distance from the top and the right edge. */
+#panel[data-sec="heatmap"] .hmcard > h3 + .field > .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#panel[data-sec="heatmap"] .hmcard > h3 + .field { top: 9px; right: 9px; left: auto; }
 </style>
 <style id="match_changers_v1">
 /* Apply > Melody: the key wheel + Palette block follows the same live offset (the card gets --match-dy from followRef). */
@@ -1020,7 +1066,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   box-shadow: 0 2px 5px rgba(0,0,0,.5), 0 1px 1px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07), inset 0 -1px 3px rgba(0,0,0,.25);
   transition: border-color .15s, background .15s, box-shadow .15s, color .15s;
 }
-#hiv .hchip:hover { border-color: color-mix(in srgb, var(--c) 62%, #2b3044); }
+#hiv .hchip:hover { border-color: color-mix(in srgb, var(--c) 36%, #2b3044); }
 #hiv .hchip:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
 #hiv .hchip.on {
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, #272c40) 0%, color-mix(in srgb, var(--c) 17%, #1d2133) 100%);
@@ -1430,7 +1476,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   function defaults() {
     return {
       settings: {
-        root: 'C', intervals: ['5','4','8','3','b3'], explore: ['3'], randomRoot: false,
+        root: 'C', intervals: ['3','5','8'], sharedIv: ['3','5','8'], explore: ['3','5','8'], randomRoot: false,
         frets: 23, fretMin: 0, fretMax: 12, strings: [6,5,4,3,2,1],
         direction: 'up', difficulty: 'exact', labels: 'interval', labelStyle: 'formula', tritone: 'b5', accidentals: 'auto',
         colors: Object.assign({}, COLORS), sound: true, volume: 0.8, autoNext: true,
@@ -1578,7 +1624,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   }
 
   /* Every quiz that records per-fret answers; the Heat Map's "All quizzes" view merges them. */
-  var ALLQ = ['locate', 'locate-roots', 'horizontal', 'vertical', 'sets', 'apply-target', 'apply-blues', 'apply-tension'];
+  var ALLQ = ['locate', 'locate-roots', 'horizontal', 'vertical', 'sets', 'apply-target', 'apply-blues', 'apply-tension'].concat(['chords:maj', 'chords:min', 'chords:dim', 'chords:aug', 'chords:sus2', 'chords:sus4', 'chords:maj7', 'chords:dom7', 'chords:min7']);
   /* Heat is kept per key (pitch class of the root), so practising in C never fades the frets for D. */
   function heatRoot(ctx) {
     var name = ctx && ctx.rootName;
@@ -1649,7 +1695,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     } catch (e) {}
   })();
   /* One list per quiz: the neck fades and the accuracy table must both be about the same quiz id. secOf maps a quiz id to the section its legacy totals live in. */
-  function secOf(id) { return String(id).indexOf('apply') === 0 ? 'apply' : id === 'locate-roots' ? 'locate' : id; }
+  function secOf(id) { return String(id).indexOf('apply') === 0 ? 'apply' : String(id).indexOf('chords:') === 0 ? 'chords' : id === 'locate-roots' ? 'locate' : id; }
   /* Is there any recorded answer behind this quiz / key / interval (iv null = any interval)? Fades with no answers behind them are stale. */
   function ivEvidence(quiz, key, iv) {
     if (quiz === 'all') return ALLQ.some(function (q) { return ivEvidence(q, key, iv); });
@@ -2071,8 +2117,11 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         document.querySelectorAll('.rootsbtn').forEach(function (b) { if (arNc) { b.style.setProperty('--ar-fill', arNc.fill); b.style.setProperty('--ar-ink', arNc.ink); } if (arLbl) b.textContent = arLbl; b.classList.toggle('on', !!cfg.allRoots); b.setAttribute('aria-pressed', String(!!cfg.allRoots)); });
     if (st) {
       if (st._hmBase) { st.markers = st._hmBase; st._hmBase = null; } /* the Vertical heat map replaced the idle preview for the last draw: put it back first */
-      st.markers = (st.markers || []).filter(function (m) { return !m.autoRoot; });
-      st.markers.forEach(function (m) { delete m.qRoot; });
+      st.markers = (st.markers || []).filter(function (m) { return !m.autoRoot && !m.hmBg; });
+      if (['horizontal', 'vertical', 'sets'].indexOf(cur) >= 0 && !(cfg.intervals || []).length && !st.quizContext && !st.hint && !(cur === 'sets' && cfg.sectionHeatMap)) {
+        st.markers = st.markers.filter(function (m) { return m.hmv || /correct|reveal|wrong|hint|also|ghost|hidden|question|ask/.test(m.kind || ''); });
+      }
+      st.markers.forEach(function (m) { delete m.qRoot; delete m.heatV; if (!m.hmv) { delete m.hmvOp; delete m.hmvGray; } });
       if (cfg.allRoots) {
         var arRoot = null, arTaken = {};
         st.markers.forEach(function (m) { arTaken[m.s + ':' + m.f] = 1; if (!arRoot && m.kind && m.kind.indexOf('root') >= 0 && m.kind.indexOf('ghost') < 0 && m.kind.indexOf('wrong') < 0 && m.kind.indexOf('octave') < 0 && m.kind.indexOf('hidden') < 0 && m.f >= 0) arRoot = m; });
@@ -2087,17 +2136,65 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         }
       }
     }
-    /* Vertical heat map overlay (Map button): only on Vertical, only while no quiz question is up. Built fresh on every draw, so any control change shows at once. */
+    /* Horizontal, Map on: the whole neck (all 6 strings, every fret from the nut to the last one) behind whatever the tab already shows (scale, interval, quiz question and feedback).
+       All 12 intervals of the key, whatever the Intervals chips and the quiz string say; the key is the running question's root, or the Root picker when idle. Existing icons always win their fret. */
+    if (st && cur === 'horizontal' && cfg.sectionHeatMap && IT.sectionHeatMapVisible()) {
+      var hzPc = st.heatKey != null ? +st.heatKey : E.parseNote(cfg.root || 'C').pc, hzName = null;
+      if (cfg.root && E.parseNote(cfg.root).pc === hzPc) hzName = cfg.root;
+      else (E.COMMON_ROOTS || []).forEach(function (k) { if (!hzName && E.parseNote(k).pc === hzPc) hzName = k; });
+      if (hzName) {
+        var hzTaken = {}, hzLo = 0, hzHi = frets; /* the whole neck, open string to the last fret */
+        st.markers.forEach(function (m) { hzTaken[m.s + ':' + m.f] = 1; });
+        var hzAdd = [];
+        E.STRINGS.forEach(function (sn) {
+          for (var hf = hzLo; hf <= hzHi; hf++) {
+            if (hzTaken[sn + ':' + hf]) continue;
+            var hd = E.mod(E.pcAt(sn, hf) - hzPc, 12), hp = { s: sn, f: hf }, hmk;
+            if (hd === 0) hmk = hf - 12 >= hzLo ? IT.ui.marker(hp, IT.ui.tone(hzName, '8'), 'root octave') : IT.ui.marker(hp, IT.ui.tone(hzName, 'R'), 'root');
+            else hmk = IT.ui.marker(hp, IT.ui.tone(hzName, E.interval(E.CATEGORIES[hd], cfg.tritone).id), 'tone');
+            hmk.hmBg = true; hzAdd.push(hmk);
+          }
+        });
+        st.markers = st.markers.concat(hzAdd);
+      }
+    }
+    /* Map button: heat shading layered over the icons that are already on the neck. It never adds, removes or moves an icon.
+       Each icon gets its fret's heat (1 = untried / needs practice, falling toward 0 = mastered) from the active quiz, or from every quiz combined on other tabs. */
     var hmTip = {};
-    if (st && cur === 'vertical' && cfg.sectionHeatMap && IT.verticalHeatMarkers && IT.sectionHeatMapVisible()) {
-      var hmOver = IT.verticalHeatMarkers(), hmTaken = {}, hmKeepAR = st.markers.filter(function (m) { return m.autoRoot; }); /* All roots squares stay */
-      st._hmBase = st.markers.filter(function (m) { return !m.autoRoot; }); /* the idle preview, restored on the next draw */
-      hmOver.forEach(function (m) { hmTaken[m.s + ':' + m.f] = 1; if (m.hmvTitle) hmTip[m.s + ':' + m.f] = m.hmvTitle; });
-      if (st.quizContext || st.hint) { /* during a quiz the question's own icons stay; the heat map is added around them */
-        var hmOcc = {}; (st._hmBase || []).concat(hmKeepAR).forEach(function (m) { hmOcc[m.s + ':' + m.f] = 1; });
-        st.markers = (st._hmBase || []).concat(hmKeepAR, hmOver.filter(function (m) { return !hmOcc[m.s + ':' + m.f]; }));
-      } else
-      st.markers = hmOver.concat(hmKeepAR.filter(function (m) { return !hmTaken[m.s + ':' + m.f]; }));
+    if (st && cfg.sectionHeatMap && IT.sectionHeatMapVisible() && ['heatmap', 'progress', 'daily'].indexOf(cur) < 0) {
+      var hmQuizTabs = ['locate', 'horizontal', 'vertical', 'sets', 'apply', 'chords'];
+      var hmAll = ['locate', 'locate-roots', 'horizontal', 'vertical', 'sets', 'apply-target', 'apply-blues', 'apply-tension'];
+      var hmIds = (st.heatQuiz && hmQuizTabs.indexOf(cur) >= 0) ? (st.heatQuiz === 'chords' ? ['chords:maj', 'chords:min', 'chords:dim', 'chords:aug', 'chords:sus2', 'chords:sus4', 'chords:maj7', 'chords:dom7', 'chords:min7'] : [st.heatQuiz]) : hmAll.concat(['chords:maj', 'chords:min', 'chords:dim', 'chords:aug', 'chords:sus2', 'chords:sus4', 'chords:maj7', 'chords:dom7', 'chords:min7']);
+      var hmKey = st.heatKey != null ? String(st.heatKey) : String(E.parseNote(cfg.root || 'C').pc);
+      var hmBk = hmIds.map(function (id) { return IT.store.heatBucket(id, hmKey, false) || {}; });
+      var hmOpacityMode = cur === 'vertical' || cur === 'locate' || cur === 'horizontal' || cur === 'sets'; /* opacity fading, never heat rings */
+      var hmLocQuiz = cur === 'sets' ? 'sets' : cur === 'horizontal' ? 'horizontal' : st.heatQuiz === 'locate-roots' ? 'locate-roots' : 'locate';
+      var hmNoIv = false; /* never greys: with no intervals selected the preview already holds only the roots */
+      st.markers.forEach(function (m) {
+        if (!m.kind || m.f < 0 || /ghost|wrong|correct|reveal|hidden|also|hint/.test(m.kind) || m.text === '?' || m.text === '\u2715') return;
+        if (/root|octave/.test(m.kind) && st.heatQuiz !== 'locate-roots') return; /* roots (P1 / P8) stay bright; only Root Identification shades them */
+        if (hmOpacityMode) { /* Vertical and Locate: no rings. The icon keeps its colour and fades with that fret's heat (100 = full, 0 = faded), same numbers as the Accuracy by fret grid. */
+          if (cur === 'locate' || cur === 'horizontal' || cur === 'sets') { /* Locate, Horizontal and String Sets: that fret's own accuracy for this key; untried (100) = full, mastered (0) = faded to 0.15 */
+            m.hmvOp = Math.max(0.15, IT.hmFretHeat(hmLocQuiz, hmKey, m.s, m.f) / 100);
+            return;
+          }
+          if (/^(P1|P8)$/.test(m.text || '')) return; /* roots stay at full brightness */
+          if (hmNoIv) { m.hmvOp = 0.15; m.hmvGray = true; return; } /* nothing selected: only the roots stay lit */
+          m.hmvOp = IT.heatOp(IT.hmFretHeat('vertical', hmKey, m.s, m.f));
+          return;
+        }
+        var k = m.s + ':' + m.f, tot = 0, n = 0;
+        hmBk.forEach(function (bk) { if (bk[k] != null) { tot += bk[k]; n++; } });
+        if (n) m.heatV = tot / n; /* only frets with recorded answers get a ring */
+      });
+    }
+    /* Map on during a quiz question: the question's own root gets the same blue outline as with "All roots" */
+    if (st && cfg.sectionHeatMap && !cfg.allRoots && (st.quizContext || st.hint)) {
+      var qmRoot = null;
+      (st._hmBase || st.markers || []).forEach(function (m) {
+        if (!qmRoot && !m.autoRoot && m.kind && m.kind.indexOf('root') >= 0 && m.kind.indexOf('ghost') < 0 && m.kind.indexOf('wrong') < 0 && m.kind.indexOf('octave') < 0 && m.kind.indexOf('hidden') < 0 && m.f >= 0) qmRoot = m;
+      });
+      if (qmRoot) qmRoot.qRoot = true;
     }
     var NAME_DX = 1.5; /* the whole open-string column (names, open-string icons, the gap in the dashed lines, and the R above and below) sits a touch further right */
     var left = 26, open = 40, bottom = 34, top = 20; /* bottom: room for the fret numbers and the interval names under them; top: room for the interval words above the neck */
@@ -2153,11 +2250,11 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       el('line', { x1: nut, x2: nut + cw * frets, y1: y(s), y2: y(s), class: 'string' + off,
                    'stroke-width': 1.74 }, svg);
     }
-    var IVL_WORD = { 0: 'R', 3: 'minor', 5: 'sus4', 7: 'major', 9: 'sixth', 12: 'octave' };
-    var IVL_AT = { 0: 'R', 3: 'm3', 5: 'P4', 7: 'P5', 9: 'M6', 12: 'P8' }; /* interval above the open string, always shown under the fret numbers */
+    var IVL_WORD = { 0: 'R', 3: 'minor', 5: 'sus4', 7: 'major', 9: 'sixth', 12: 'octave', 15: 'minor', 17: 'sus4', 19: 'major', 21: 'sixth', 24: 'octave' }; /* the pattern repeats an octave up */
+    var IVL_AT = { 0: 'R', 3: 'm3', 5: 'P4', 7: 'P5', 9: 'M6', 12: 'P8', 15: 'm3', 17: 'P4', 19: 'P5', 21: 'M6', 24: 'P8' }; /* interval above the open string, always shown under the fret numbers */
     for (f = 0; f <= frets; f++) {
       if (IVL_AT[f] == null) continue;
-      if (f > 0) el('text', { x: x(f), y: top + rh * 6 + 13, class: 'fnum' + (INLAYS.indexOf(f) >= 0 || f === 12 || f === 24 ? ' marked' : '') }, svg).textContent = f; /* fret numbers only under 3, 5, 7, 9 and 12 */
+      if (f > 0) el('text', { x: x(f), y: top + rh * 6 + 13, class: 'fnum' + (INLAYS.indexOf(f) >= 0 || f === 12 || f === 24 ? ' marked' : '') }, svg).textContent = f; /* fret numbers only under 3, 5, 7, 9, 12, 15, 17, 19 and 21 */
       el('text', { x: x(f), y: top + rh * 6 + 26, class: 'fivl' }, svg).textContent = IVL_AT[f];
       el('text', { x: x(f), y: 12, class: 'fivl' }, svg).textContent = IVL_WORD[f]; /* the same frets, named in words, above the neck */
     }
@@ -2487,7 +2584,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       el('circle', { r: cr + 0.75, class: 'under' }, gi);
       var gb = el('circle', { r: cr, class: 'body' }, gi);
       if (m.color) gb.style.fill = window.neckCol(m.color).fill;
-      if (m.text) { var gT = el('text', { x: 0, y: 1, dy: '.36em', class: m.text.length > 2 ? 'long' : '' }, gi); gT.textContent = m.text; var gY = ivLabelY(m.text, m.text.length > 2 ? 9 : 11); if (gY !== null) { gT.removeAttribute('dy'); gT.setAttribute('y', gY); } if (m.semis != null && m.text !== '?') addCounts(gi, m); }
+      if (m.text) { var gT = el('text', { x: 0, y: 1.5, dy: '.36em', class: m.text.length > 2 ? 'long' : '' }, gi); gT.textContent = m.text; var gY = ivLabelY(m.text, m.text.length > 2 ? 9 : 11); if (gY !== null) { gT.removeAttribute('dy'); gT.setAttribute('y', (+gY + 0.5).toFixed(2)); } if (m.semis != null && m.text !== '?') addCounts(gi, m); }
       if (window.requestAnimationFrame) {
         glideTo(gg, gl.from, to, SLIDE_MS, function () { if (gg.parentNode) gg.parentNode.removeChild(gg); });
         if (gl.o.color && m.color && gl.o.color !== m.color && gb.animate) gb.animate([{ fill: window.neckCol(gl.o.color).fill }, { fill: window.neckCol(m.color).fill }], { duration: SLIDE_MS, easing: 'ease-out' });
@@ -2529,26 +2626,38 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       if (from && color && slideColor[mkey] && bodyEl.animate) bodyEl.animate([{ fill: window.neckCol(slideColor[mkey]).fill }, { fill: window.neckCol(color).fill }], { duration: SLIDE_MS, easing: 'ease-out' });
       if (m.text) {
         var isRootMk = m.kind.indexOf('root') >= 0;
-        var tEl = el('text', { x: 0, y: isRootMk ? 0 : 1, dy: '.36em', class: m.text.length > 2 ? 'long' : '' }, inner);
+        var tEl = el('text', { x: 0, y: isRootMk ? 0.5 : 1.5, dy: '.36em', class: m.text.length > 2 ? 'long' : '' }, inner);
         tEl.textContent = m.text;
         if (color && window.neckCol(color).ink) tEl.style.fill = window.neckCol(color).ink;
-        var tY = isRootMk ? null : ivLabelY(m.text, m.text.length > 2 ? 9 : 11); if (tY !== null) { tEl.removeAttribute('dy'); tEl.setAttribute('y', tY); }
+        var tY = isRootMk ? null : ivLabelY(m.text, m.text.length > 2 ? 9 : 11); if (tY !== null) { tEl.removeAttribute('dy'); tEl.setAttribute('y', (+tY + 0.5).toFixed(2)); }
         if (!isRootMk && m.semis != null && m.text !== '?' && m.text !== '\u2715' && m.kind.indexOf('hidden') < 0) addCounts(inner, m);
 
       }
+      /* Map: the icon keeps its interval colour; a thin outer ring shows how well that fret is known (none until it has been answered). */
+      if (m.heatV != null && m.kind.indexOf('root') < 0) {
+        var hring = IT.heatRing(m.heatV);
+        el('circle', { r: cr + 2.25, class: 'heat-ring', fill: 'none', stroke: hring, 'stroke-width': 2 }, inner);
+      } else if (m.heatV != null) {
+        var hringR = IT.heatRing(m.heatV);
+        el('rect', { x: -r - 3.25, y: -r - 3, width: 2 * r + 6.5, height: 2 * r + 6, rx: 6, class: 'heat-ring', fill: 'none', stroke: hringR, 'stroke-width': 2 }, inner);
+      }
       /* Heat map shape: fade by heat, but never the opaque .under backing, so strings never bleed through. */
       /* Heat Map fade: the icon body fades with its heat, but the label never does. On a dimmed icon the label turns light with a dark outline, so it stays legible at any heat. */
-      if (m.hmvOp != null) Array.prototype.forEach.call(inner.children, function (ch) {
-        if (ch.getAttribute('class') === 'under') return;
-        if (ch.localName === 'text') {
-          if (m.hmvOp < 0.85) {
-            ch.style.setProperty('fill', '#121212', 'important'); ch.style.setProperty('stroke', 'none', 'important');
-            ch.style.setProperty('stroke-linejoin', 'round', 'important'); ch.style.setProperty('paint-order', 'stroke', 'important');
+      /* Heat levels are transparency (20 steps, down to fully see-through): the icon keeps its full colour and the opaque backing goes so the strings show through it; a nearly see-through icon's label takes the icon's colour with a thin page-colour outline. */
+      if (m.hmvOp != null) {
+        Array.prototype.forEach.call(inner.children, function (ch) {
+          if (ch.getAttribute('class') === 'under') { ch.style.display = 'none'; return; }
+          if (ch.localName === 'text') {
+            if (m.hmvOp < 0.5 && typeof bodyEl !== 'undefined' && bodyEl && bodyEl.style.fill) { /* nearly see-through icon: the label takes the icon's own colour; a thin outline in the page colour keeps strings from running through the letters (no block) */
+              ch.style.setProperty('fill', bodyEl.style.fill, 'important'); ch.style.setProperty('stroke', 'var(--bg)', 'important'); ch.style.setProperty('stroke-width', '3.5px', 'important');
+              ch.style.setProperty('stroke-linejoin', 'round', 'important'); ch.style.setProperty('paint-order', 'stroke', 'important');
+            }
+            return;
           }
-          return;
-        }
-        ch.style.opacity = m.hmvOp;
-      });
+          ch.style.opacity = m.hmvOp;
+          if (m.hmvGray) ch.style.filter = 'grayscale(1)';
+        });
+      }
       if (m.hmvTitle) el('title', {}, g).textContent = m.hmvTitle;
       /* A quiz answer shown as a hint has no icon yet: a dashed circle holds the total its line arrives at. */
       var mCounters = endCounters[m.s + ':' + m.f];
@@ -3898,6 +4007,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     return b;
   };
   /* The overlay is only ever shown while no quiz question is waiting for an answer. */
+  /* Heat ring colour from a fret's heat (1 = needs practice, 0 = mastered). Unattempted frets get no ring at all. */
+  IT.heatRing = function (h) { return h > 0.5 ? '#F59E0B' : h >= 0.3 ? '#38BDF8' : '#34D399'; };
   IT.sectionHeatMapVisible = function () {
     return !!S.settings.sectionHeatMap; /* on during a quiz question too, and after it */
   };
@@ -3915,6 +4026,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     if (!hb || hb.disabled) return;
     S.settings.sectionHeatMap = !S.settings.sectionHeatMap; S.save();
     ui.syncHm();
+    if (IT.drillRepaint) IT.drillRepaint();
     if (IT.app && IT.app.board && IT.app.board.draw) IT.app.board.draw();
   });
   document.addEventListener('click', function (e) {
@@ -3992,17 +4104,18 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   };
   /* What the neck shows while a quiz is idle: the practice range, the strings in play and every root of the chosen key,
      so the exercise settings are visible before a question is asked. */
-  ui.preview = function (root, strings, ivs) {
-    var st = S.settings, hi = Math.min(st.fretMax, st.frets), markers = [];
+  ui.preview = function (root, strings, ivs, full) {
+    var st = S.settings, hi = full ? st.frets : Math.min(st.fretMax, st.frets), markers = [];
+    var fMin = full ? 0 : st.fretMin; /* full: the whole neck, whatever the practice range is */
     /* A full octave before the nut, hidden behind the left-edge cover (same as Explore): an icon whose old spot is left of the open string still glides in along its string. */
-    var before = st.fretMin <= 0 ? -12 : 0;
+    var before = fMin <= 0 ? -12 : 0;
     if (root) {
-      var rootN = E.parseNote(root), all = E.positions({ strings: strings, fretMin: before || st.fretMin, fretMax: hi });
+      var rootN = E.parseNote(root), all = E.positions({ strings: strings, fretMin: before || fMin, fretMax: hi });
       var ids = (ivs || st.intervals || []).map(function (id) { return E.interval(id, st.tritone).id; });
       all.forEach(function (p) {
         var pc = p.midi % 12;
         if (pc === rootN.pc) {
-          var octave = ids.indexOf('8') >= 0 && all.some(function (o) { return o.f >= st.fretMin && o.midi === p.midi - 12; }); /* only notes on the board count: the hidden ones before the nut must not turn an open-string root into an octave */
+          var octave = ids.indexOf('8') >= 0 && all.some(function (o) { return o.f >= fMin && o.midi === p.midi - 12; }); /* only notes on the board count: the hidden ones before the nut must not turn an open-string root into an octave */
           markers.push(ui.marker(p, octave ? ui.tone(root, '8') : ui.tone(root, 'R'), 'root' + (octave ? ' octave' : '')));
           return;
         }
@@ -4012,7 +4125,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         });
       });
     }
-    return { markers: markers, strings: strings, range: [st.fretMin, hi], before: before };
+    return { markers: markers, strings: strings, range: [fMin, hi], before: before };
   };
   ui.pct = function (c, a) { return a ? Math.round(100 * c / a) + '%' : '–'; };
 
@@ -4197,9 +4310,19 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     var q = null, answered = false, started = 0, timer = null, streak = 0, quizId = spec.quiz || spec.section;
     var sl = ui.slideOut(box), paused = false, pausedAt = 0;
 
+    var lastPaint = [];
+    IT.drillRepaint = function () { if (q && !paused) paint.apply(null, lastPaint); else if (!q && (spec.fullMap || spec.mapAll || spec.section === 'locate') && spec.preview) app.board.set(Object.assign({ markers: [], heatQuiz: quizId, onTap: function (s, f, m) { A.unlock(); A.note(m); } }, spec.preview())); }; /* the Map button redraws a running question */
     function paint(extra, link) {
-      app.board.set({ markers: q.markers.concat(extra || []), onTap: tap, link: link, quizContext: !answered ? q.quizContext : null,
-        heatQuiz: quizId, heatKey: S.heatRoot(q.quizContext), strings: q.strings, range: q.range, hint: ui.hint(q, !answered) });
+      lastPaint = [extra, link];
+      var qm = q.markers.concat(extra || []);
+      /* Map on: the full neck stays on show during a question, same as when idle (roots bright, selected intervals shaded by heat). Map off: only the question's own icons. */
+      if ((S.settings.sectionHeatMap || spec.fullMap) && spec.preview) {
+        var pvAll = spec.preview(q.quizContext && q.quizContext.rootName), pvm = pvAll.markers || [], taken = {}, allNeck = spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap), qStr = (allNeck || spec.section === 'locate') ? null : q.strings;
+        qm.forEach(function (m) { taken[m.s + ':' + m.f] = 1; });
+        qm = qm.concat(pvm.filter(function (m) { return m.f >= 0 && !taken[m.s + ':' + m.f] && (!qStr || qStr.indexOf(m.s) >= 0); }));
+      }
+      app.board.set({ markers: qm, onTap: tap, link: link, quizContext: !answered ? q.quizContext : null,
+        heatQuiz: quizId, heatKey: S.heatRoot(q.quizContext), strings: (spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap)) ? E.STRINGS : q.strings, range: (spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap)) ? [0, S.settings.frets] : q.range, hint: ui.hint(q, !answered) });
     }
     function stats(noStreak) {
       var s = S.section(spec.section);
@@ -4531,7 +4654,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
           h('div', { class: 'row fields' },
             ui.seg('Dot labels', [['interval','Intervals'],['note','Notes'],['degree','Degrees']], st.labels, function (v) { st.labels = v; app.changed(); }),
             ui.rootPicker('Root', st.root, function (v) { st.root = v; ex.anchor = null; app.changed(); })),
-          ui.intervalChips('Intervals to highlight', st.explore, function (v) { ui.syncIv(v); app.changed(); }, { ids: E.CATEGORIES.slice(1), allowEmpty: true, defaults: ['3'], noAll: true }),
+          ui.intervalChips('Intervals to highlight', st.explore, function (v) { ui.syncIv(v); app.changed(); }, { ids: E.CATEGORIES.slice(1), allowEmpty: true, defaults: ['3','5','8'], noAll: true }),
           h('div', { class: 'row' },
             ui.btn('All', function () { ui.syncIv(E.CATEGORIES.slice(1)); app.changed(); }),
             ui.btn('Roots only', function () { ui.syncIv([]); app.changed(); }),
@@ -4560,7 +4683,13 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       var st = S.settings, preset = app.preset || {};
       var findingRoots = preset.kind === 'roots' || (!preset.kind && loc.kind === 'roots');
       var drill = ui.Drill(app, { section: 'locate', quiz: findingRoots ? 'locate-roots' : 'locate',
-        preview: function () { return findingRoots ? ui.preview(null, st.strings) : ui.preview(st.randomRoot ? null : st.root, st.strings); },
+        preview: function (qRootName) { /* qRootName: the running question's root (random-root quizzes) */
+          if (findingRoots) return ui.preview(null, st.strings);
+          /* Map ON: every note on the strings and frets in play, all 12 intervals whatever the Intervals chips say (they only choose what the quiz asks); each fades with its fret's heat. Map OFF: idle shows the roots + selected intervals; during a quiz only the question's own markers. */
+          var pvRoot = qRootName || (st.randomRoot ? null : st.root);
+          if (!st.sectionHeatMap) return ui.preview(pvRoot, st.strings); /* idle, Map off: the roots and the selected intervals, as before (a running question adds none of them) */
+          return ui.preview(pvRoot, st.strings, E.CATEGORIES.filter(function (c) { return c !== 'R'; }));
+        },
         make: function (prev) {
         if (findingRoots) return rootQuestion(prev);
         var cfg = { section: 'locate' };
@@ -4586,7 +4715,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
             ui.rootPicker('Root', st.root, function (v) {
               st.randomRoot = false; st.root = v; app.changed(); }))),
-          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
+          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['3','5','8'] }),
           preset.intervals && h('p', { class: 'hint' }, 'Daily block: ' + preset.intervals.map(function (i) { return E.INTERVALS[i].name; }).join(', ') + '.' +
             ((preset.review && preset.review.length) ? ' Mixed with review of ' + preset.review.map(function (i) { return E.INTERVALS[i].abbr; }).join(' ') + ' from earlier groups.' : ''))),
         ui.help('How the Locator works', [
@@ -4641,7 +4770,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       /* Lower content sits in its own box so the main box keeps the same height as Vertical and String Sets. */
       var keepCard = function () { var c = ui.card.apply(null, [null].concat(Array.prototype.slice.call(arguments))); c.classList.add('keep'); return c; };
       var quizSet = !preset.intervals && h('div', { class: 'quizset' },
-        ui.intervalChips('Quiz intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }));
+        ui.intervalChips('Quiz intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: [] }));
       drill.idle();
 
       var down = st.direction === 'down';
@@ -4797,6 +4926,30 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     } }, picked.length ? picked.join(', ') : 'Any');
     return h('div', { class: 'field tspick' }, h('span', { class: 'lbl' }, 'Target string'), btn, list);
   }
+  /* Vertical Map: heat (0-100) of the shape group that each neck position belongs to, from the 20-level shape data. Mastered groups read 0 (not left out). */
+  IT.verticalHeatByPos = function () {
+    var st = S.settings, hm = S.hmVertical, out = {};
+    var lo = st.fretMin, hi = Math.min(st.fretMax, st.frets);
+    var rootStrings = vt.from ? [vt.from] : E.STRINGS, toStrings = vt.to.length ? vt.to : E.STRINGS;
+    var dirs = st.direction === 'up' ? ['up'] : st.direction === 'down' ? ['down'] : ['up', 'down'];
+    var rootPc = E.parseNote(st.root).pc;
+    var ivs = (st.intervals || []).filter(function (id) { return id !== 'R'; });
+    E.positions({ pc: rootPc, strings: rootStrings, fretMin: lo, fretMax: hi }).forEach(function (rp) {
+      ivs.forEach(function (id) {
+        var spelled = E.interval(id, st.tritone).id, cat = E.category(spelled), semis = E.INTERVALS[spelled].semis;
+        dirs.forEach(function (dir) {
+          var delta = dir === 'up' ? semis : (semis === 12 ? -12 : semis - 12);
+          E.positions({ strings: toStrings, midi: rp.midi + delta, fretMin: 0, fretMax: st.frets }).forEach(function (tp) {
+            if (tp.s === rp.s || Math.abs(tp.f - rp.f) > 4) return;
+            if (dir === 'up' ? tp.midi <= rp.midi : tp.midi >= rp.midi) return;
+            var b = hm.get(hm.key(cat, dir, Math.abs(tp.s - rp.s), hm.cross(rp.s, tp.s))), pk = tp.s + ':' + tp.f;
+            if (out[pk] == null || b.heat > out[pk]) out[pk] = b.heat; /* where shapes overlap, the one needing most practice decides */
+          });
+        });
+      });
+    });
+    return out;
+  };
   /* Vertical heat map overlay: root squares plus every shape the Vertical controls allow, each faded by its bucket's heat (hidden at 0). */
   IT.verticalHeatMarkers = function () {
     var st = S.settings, hm = S.hmVertical, out = [], taken = {}, tgt = {};
@@ -4838,8 +4991,37 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     mount: function (app) {
       var st = S.settings, preset = app.preset || {};
       var shapes = shapesHelp();
-      var drill = ui.Drill(app, { section: 'vertical',
-        preview: function () {
+      var drill = ui.Drill(app, { section: 'vertical', fullMap: true,
+        preview: function (qRootName) { /* qRootName: the running question's root (random-root quizzes), so the map is built around it */
+          var pvRoot = qRootName || (st.randomRoot ? null : st.root);
+          /* Map on: the whole neck with the selected intervals (P1 / P8 roots bright, every other fret faded by its heat), whatever the Intervals, strings or fret range say. Same preview before and during a quiz. */
+          /* Map ON: all 12 intervals, whatever the Intervals chips say (they only choose what the quiz asks). Map OFF: only the selected chips (none = just the P1 / P8 roots). */
+          var pvIvs = st.sectionHeatMap ? E.CATEGORIES.filter(function (c) { return c !== 'R'; }) : (st.intervals || []).filter(function (id) { return id !== 'R'; });
+          /* Root string, Target string or Direction narrowed: the cross-string cluster. Otherwise the whole neck. */
+          var pvCluster = !!(vt.from && !preset.kind) || !!(vt.to.length && !preset.kind) || st.direction !== 'both';
+          if (!pvCluster) return ui.preview(pvRoot, E.STRINGS, pvIvs, true); /* Root string = Any: whole neck, only the selected intervals (none selected = roots only; All shows everything) */
+          if (pvRoot) { /* Map on or off: same notes, Map only adds the heat fade. Root string = one string: P1 only on that string, then only the valid vertical targets (other strings; Target string, Direction and Intervals chips respected), full neck */
+            var mRoot = E.parseNote(pvRoot).pc, mTone = ui.tone(pvRoot, 'R'), mOut = [], mTaken = {}, mTgt = {};
+            var mToS = vt.to.length ? vt.to : E.STRINGS, mDirs = st.direction === 'up' ? ['up'] : st.direction === 'down' ? ['down'] : ['up', 'down'];
+            var mIvs = pvIvs;
+            var mRps = E.positions({ pc: mRoot, strings: vt.from && !preset.kind ? [vt.from] : E.STRINGS, fretMin: 0, fretMax: st.frets });
+            mRps.forEach(function (rp) { mTaken[rp.s + ':' + rp.f] = 1; mOut.push(ui.marker(rp, mTone, 'root')); });
+            mRps.forEach(function (rp) {
+              mIvs.forEach(function (id) {
+                var sp = E.interval(id, st.tritone).id, semis = E.INTERVALS[sp].semis;
+                mDirs.forEach(function (dir) {
+                  var delta = dir === 'up' ? semis : (semis === 12 ? -12 : semis - 12);
+                  E.positions({ strings: mToS, midi: rp.midi + delta, fretMin: 0, fretMax: st.frets }).forEach(function (tp) {
+                    if (tp.s === rp.s || Math.abs(tp.f - rp.f) > 4) return;
+                    if (dir === 'up' ? tp.midi <= rp.midi : tp.midi >= rp.midi) return;
+                    var pk = tp.s + ':' + tp.f; if (mTaken[pk] || mTgt[pk]) return;
+                    mTgt[pk] = 1; mOut.push(ui.marker(tp, ui.tone(pvRoot, sp), 'tone'));
+                  });
+                });
+              });
+            });
+            return { markers: mOut, strings: E.STRINGS, range: [0, st.frets], before: -12 };
+          }
           var from = vt.from && !preset.kind ? [vt.from] : E.STRINGS, to = vt.to.length && !preset.kind ? vt.to : E.STRINGS;
           var pv = ui.preview(st.randomRoot ? null : st.root, from);
           pv.strings = from.concat(to.filter(function (x) { return from.indexOf(x) < 0; }));
@@ -4858,10 +5040,13 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
           h('div', { class: 'row fields' },
             ui.select('vt-from', 'Root string', stringOpts, String(vt.from), function (v) { vt.from = +v; app.preset = null; app.refresh(); }),
             targetPicker(vt.to, function (list) { vt.to = list; app.preset = null; app.refresh(); }),
-            ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); }),
+            (function (f) { /* mouse wheel over Direction: scroll up = Above, scroll down = Below */
+              f.addEventListener('wheel', function (e) { e.preventDefault(); var v = e.deltaY > 0 ? 'down' : 'up'; if (st.direction !== v) { st.direction = v; app.changed(); } }, { passive: false });
+              return f;
+            })(ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, function (v) { st.direction = v; app.changed(); })),
             ui.rootPicker('Root', st.root, function (v) {
               st.randomRoot = false; st.root = v; app.changed(); })),
-          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] })),
+          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: [] })),
         shapes);
       drill.idle();
     }
@@ -4902,8 +5087,12 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     title: 'String Set Training', short: 'String Sets',
     mount: function (app) {
       var st = S.settings, key = ss.set.join('-');
-      var drill = ui.Drill(app, { section: 'sets',
-        preview: function () { return ui.preview(st.randomRoot ? null : st.root, ss.set); },
+      var drill = ui.Drill(app, { section: 'sets', mapAll: true,
+        /* Map ON (idle or during a question): all 12 intervals over the whole neck around the active root (the question's root while a quiz runs), whatever the string set, Intervals chips or Move say; the board then fades each fret by its String Sets heat. Map OFF: the string set's own roots and selected intervals, as before. */
+        preview: function (qRootName) {
+          if (st.sectionHeatMap) return ui.preview(qRootName || (st.randomRoot ? null : st.root), E.STRINGS, E.CATEGORIES.filter(function (c) { return c !== 'R'; }), true);
+          return ui.preview(st.randomRoot ? null : st.root, ss.set);
+        },
         make: function (prev) {
         var dirs = ss.move === 'up' ? [1] : ss.move === 'down' ? [-1] : [1, -1];
         var q = ui.intervalQuestion({ section: 'sets', rootStrings: ss.set, targetStrings: ss.set, mode: 'exact', dirs: dirs,
@@ -4955,7 +5144,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       ui.fill(app.panel, ui.card(null, drill.node),
         ui.card(null,
           btnRow,
-          ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
+          ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: [] }),
           ui.rootPicker('Root', st.root, function (v) { st.randomRoot = false; st.root = v; app.changed(); }),
           /* Combinations + Move now sit below the Intervals block (recenterOverIntervals centres them under Reset/Clear). */
           h('div', { class: 'row fields' },
@@ -5196,7 +5385,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             ui.seg('Play', [['up','Ascending'],['down','Descending'],['harmonic','Harmonic'],['mixed','Mixed'],['root','Find the root']], ear.mode, function (v) { ear.mode = v; ear.q = null; app.refresh(); }),
             ui.seg('Difficulty', [['level','Levels'],['custom','My choice']], ear.pool, function (v) { ear.pool = v; ear.q = null; app.refresh(); }),
             ui.seg('Starting note', [[false,'Random'],[true,'Always ' + E.pretty(st.root)]], ear.fixed, function (v) { ear.fixed = v; ear.q = null; app.refresh(); })),
-          ear.pool === 'custom' && ui.intervalChips('Intervals to hear', ear.custom, function (v) { ui.syncIv(v); ear.custom = v; ear.q = null; app.refresh(); }, { defaults: ['5','4','8','3','b3'] }),
+          ear.pool === 'custom' && ui.intervalChips('Intervals to hear', ear.custom, function (v) { ui.syncIv(v); ear.custom = v; ear.q = null; app.refresh(); }, { defaults: ['3','5','8'] }),
           !st.sound && h('p', { class: 'verdict bad' }, 'Sound is switched off in Settings.')),
         ear.pool === 'level' && ui.card('Level ' + level.level + ' of ' + level.max,
           h('p', null, S.levelIntervals(level.level).map(function (c) { return E.INTERVALS[c].name.replace(' (diminished 5th)', ''); }).join(', ') + '.'),
@@ -5215,12 +5404,17 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   };
 
   /* ===== 7. Chord Construction ===== */
-  var cc = { type: 'maj', view: 'all', set: '5-4-3', inv: -1, i: 0, quiz: null };
+  var cc = { type: 'maj', view: 'voicing', set: '5-4-3', inv: -1, i: 0, quiz: null };
   var VSETS = ['6-5-4','5-4-3','4-3-2','3-2-1','6-5-4-3','5-4-3-2','4-3-2-1','6-4-3-2','5-3-2-1','6-5-4-3-2','5-4-3-2-1','6-5-4-3-2-1'];
   sections.chords = {
     title: 'Chord Construction', short: 'Chords',
     mount: function (app) {
       var st = S.settings, ch = E.chord(st.root, cc.type), hi = Math.min(st.fretMax, st.frets);
+      /* Reset / Clear under Start quiz: Reset restores the starting chord settings, Clear drops back to all chord tones with every inversion. */
+      IT.chordsTools = {
+        reset: function () { cc.type = 'maj'; cc.view = 'voicing'; cc.set = '5-4-3'; cc.inv = -1; cc.i = 0; cc.anchor = null; cc.quiz = null; app.refresh(); },
+        clear: function () { cc.view = 'all'; cc.inv = -1; cc.i = 0; cc.anchor = null; cc.quiz = null; app.refresh(); }
+      };
       var sets = VSETS.filter(function (v) { return v.split('-').length >= ch.tones.length; });
       if (sets.indexOf(cc.set) < 0) cc.set = ch.tones.length === 4 ? '5-4-3-2' : '5-4-3';
       if (cc.inv >= ch.tones.length) cc.inv = -1;
@@ -5235,10 +5429,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         keepVoicing(); app.refresh();
         var b = document.getElementById('cc-size'); if (b) b.focus();
       };
-      var nextSize = function () { setSize(sizes[(sizes.indexOf(size) + 1) % sizes.length]); };
+      var nextSize = function () { cc.view = 'voicing'; setSize(sizes[(sizes.indexOf(size) + 1) % sizes.length]); };
       /* Wheel over the set-size button: down = bigger, up = smaller, stopping at both ends. */
       cc.sizeStep = function (d) { var n = sizes[sizes.indexOf(size) + d]; if (n) setSize(n); };
-      var list = cc.view === 'voicing' ? E.voicings(ch, strings, hi).filter(function (v) { return cc.inv < 0 || v.inversion === cc.inv; }) : [];
+      var list = E.voicings(ch, strings, hi).filter(function (v) { return cc.inv < 0 || v.inversion === cc.inv; }); /* always built: the voicing box stays open under "All chord tones", only the neck switches */
       list = list.filter(function (v) { return v.notes.every(function (n) { return n.f === 0 || n.f >= st.fretMin; }); });
       /* Changing anything here (string set, inversion, chord, root) keeps the voicing you were on: the nearest one on the neck (same inversion preferred) is picked instead of jumping back to the first. */
       var meanF = function (v) { return v.notes.reduce(function (a, n) { return a + n.f; }, 0) / v.notes.length; };
@@ -5270,7 +5464,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         }, { passive: false, capture: true });
       }
       var keepVoicing = function () { var c = list[cc.i]; cc.anchor = c ? { pos: meanF(c), inv: c.inversion } : null; };
-      var current = list[cc.i];
+      var vcur = list[cc.i], current = cc.view === 'voicing' ? vcur : undefined;
       var readout = h('p', { class: 'readout', 'aria-live': 'polite' }, 'Tap any dot to identify its interval.');
       var all = [];
       ch.tones.forEach(function (t) {
@@ -5325,7 +5519,25 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             h('div', { class: 'answers centered' }, ch.formula.map(function (id) {
               return ui.btn(h('b', null, id === 'R' ? 'Root' : E.INTERVALS[id].abbr), function () {
                 if (done) return; done = true;
-                S.record('chords', id === choice ? id : target.tone.id, id === target.tone.id, Date.now() - t0, 'neck', target.s + ":" + target.f, cqCtx);
+                var cOk = id === target.tone.id;
+                S.record('chords', target.tone.id, cOk, Date.now() - t0, 'neck', target.s + ":" + target.f, cqCtx);
+                /* Chord tones relative to the root: feeds the Heat Map (accuracy per key, interval and fret) and per chord type. */
+                try {
+                  var cQid = 'chords:' + cc.type; S.recordIv(cQid, cqCtx, cOk);
+                  var cRk = S.heatRoot(cqCtx), cPk = target.s + ':' + target.f, cCat = E.category(target.tone.id);
+                  var cfa = S.data.fretAcc || (S.data.fretAcc = {}), cfq = cfa[cQid] || (cfa[cQid] = {}), cfk = cfq[cRk] || (cfq[cRk] = {});
+                  var cr = cfk[cPk] || (cfk[cPk] = { a: 0, c: 0 }); cr.a++; if (cOk) cr.c++;
+                  var cfh = S.heatBucket(cQid, cRk, true), cfm = S.heatBucket(cQid, cRk, true, 'fretMiss');
+                  var cv = cfh[cPk] == null ? 1 : cfh[cPk], cm = cfm[cPk] || 0;
+                  cfh[cPk] = cOk ? cv * 0.65 : Math.min(1, cv + 0.35);
+                  if (cOk) { if (cfm[cPk] != null) cfm[cPk] = cm * 0.65; } else cfm[cPk] = Math.min(1, cm + 0.35);
+                  if (S.data.heatSeeded) delete S.data.heatSeeded[cQid + '|' + cRk + '|' + cCat];
+                  var cih = S.ivBucket(cQid, cRk, cCat, true, 'fretHeatIv'), cim = S.ivBucket(cQid, cRk, cCat, true, 'fretMissIv');
+                  var civ = cih[cPk] == null ? 1 : cih[cPk], cim0 = cim[cPk] || 0;
+                  cih[cPk] = cOk ? civ * 0.65 : Math.min(1, civ + 0.35);
+                  if (cOk) { if (cim[cPk] != null) cim[cPk] = cim0 * 0.65; } else cim[cPk] = Math.min(1, cim0 + 0.35);
+                  S.save();
+                } catch (e) {}
                 app.activity(); render(id);
                 app.board.set({ markers: all.map(function (n) { return ui.marker(n, n.tone, null); }), onTap: tap });
               }, 'answer' + (!choice ? '' : id === target.tone.id ? ' good' : id === choice ? ' bad' : ''), { style: '--chip:' + (S.settings.colors[E.category(id)] || '#d7dbe4') });
@@ -5346,11 +5558,11 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       }
       quizIdle();
 
-      var voicingText = current && current.notes.slice().sort(function (a, b) { return a.midi - b.midi; }).map(function (n) {
+      var voicingText = vcur && vcur.notes.slice().sort(function (a, b) { return a.midi - b.midi; }).map(function (n) {
         var t = ch.tones[n.tone]; return t.note + ' (' + E.INTERVALS[t.id].abbr + ')';
       }).join('  ');
-      var frettab = current && [6,5,4,3,2,1].map(function (s) {
-        var n = current.notes.filter(function (x) { return x.s === s; })[0]; return n ? n.f : '×';
+      var frettab = vcur && [6,5,4,3,2,1].map(function (s) {
+        var n = vcur.notes.filter(function (x) { return x.s === s; })[0]; return n ? n.f : '×';
       }).join(' ');
 
       ui.fill(app.panel,
@@ -5363,20 +5575,23 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             ui.btn('Strum', function () { A.stop(); A.strum(midis()); app.activity(); }, 'primary'),
             ui.btn('Arpeggio', function () { A.sequence(midis(), 0.4); app.activity(); })),
           h('div', { class: 'cd-read' }, readout),
-          cc.view === 'voicing' && h('div', { class: 'row fields' },
-            ui.seg('Inversion', [[-1,'All']].concat(ch.tones.map(function (t, k) { return [k, ['Root','1st','2nd','3rd'][k]]; })), cc.inv, function (v) { cc.inv = v; keepVoicing(); app.refresh(); }),
-            h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Set of'),
-              ui.btn(String(size), nextSize, '', { id: 'cc-size', title: 'Strings per set: click or scroll to change', 'aria-label': size + ' strings per set, click to change', style: 'min-width:44px;min-height:38px;padding:6px 8px' })),
-            ui.select('cc-set', 'Strings', sets.filter(function (v) { return sizeOf(v) === size; }).map(function (v) { return [v, v]; }), cc.set, function (v) { cc.set = v; keepVoicing(); app.refresh(); })),
-          cc.view === 'voicing' && (current ? h('div', null,
+          h('div', { class: 'cc-vbox' }, h('div', { class: 'row fields' },
+            ui.seg('Inversion', [[-1,'All']].concat(ch.tones.map(function (t, k) { return [k, ['Root','1st','2nd','3rd'][k]]; })), cc.view === 'voicing' ? cc.inv : null, function (v) { cc.view = 'voicing'; cc.inv = v; keepVoicing(); app.refresh(); }),
+            h('div', { class: 'cc-pair' },
+              h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Set of'),
+                ui.btn(String(size), nextSize, '', { id: 'cc-size', title: 'Strings per set: click or scroll to change', 'aria-label': size + ' strings per set, click to change', style: 'min-width:44px;min-height:38px;padding:6px 8px' })),
+              ui.select('cc-set', 'Strings', sets.filter(function (v) { return sizeOf(v) === size; }).map(function (v) { return [v, v]; }), cc.set, function (v) { cc.view = 'voicing'; cc.set = v; keepVoicing(); app.refresh(); }))),
+          h('div', null,
+            /* The pager is always drawn (greyed out when there is nothing to page through), so it never appears, vanishes or moves when you change the chord, inversion or string set. */
             h('div', { class: 'row pager' },
-              ui.btn('‹ Previous', function () { if (cc.i <= 0) return; cc.i--; app.refresh(); }, '', cc.i <= 0 ? { 'aria-disabled': 'true', style: 'opacity:.45' } : null),
-              h('span', null, 'Voicing ' + (cc.i + 1) + ' of ' + list.length),
-              ui.btn('Next ›', function () { if (cc.i >= list.length - 1) return; cc.i++; app.refresh(); }, '', cc.i >= list.length - 1 ? { 'aria-disabled': 'true', style: 'opacity:.45' } : null)),
-            h('p', { class: 'prompt small' }, E.INVERSIONS[current.inversion] + ', ' + ch.tones[current.inversion].note + ' in the bass'),
-            h('p', null, 'Low to high: ' + voicingText),
-            h('p', { class: 'mono' }, 'Frets 6→1:  ' + frettab))
-            : h('p', null, 'No playable voicing here. Try another string set, inversion or a wider fret range.')),
+              ui.btn('‹ Previous', function () { cc.view = 'voicing'; if (cc.i > 0) cc.i--; app.refresh(); }, '', (!vcur || cc.i <= 0) ? { 'aria-disabled': 'true', style: 'opacity:.45' } : null),
+              h('span', null, vcur ? 'Voicing ' + (cc.i + 1) + ' of ' + list.length : 'No voicings'),
+              ui.btn('Next ›', function () { cc.view = 'voicing'; if (vcur && cc.i < list.length - 1) cc.i++; app.refresh(); }, '', (!vcur || cc.i >= list.length - 1) ? { 'aria-disabled': 'true', style: 'opacity:.45' } : null)),
+            vcur ? h('div', { class: 'cc-detail' },
+              h('p', { class: 'prompt small' }, E.INVERSIONS[vcur.inversion] + ', ' + ch.tones[vcur.inversion].note + ' in the bass'),
+              h('p', null, 'Low to high: ' + voicingText),
+              h('p', { class: 'mono' }, 'Frets 6→1:  ' + frettab))
+              : h('p', null, 'No playable voicing here. Try another string set, inversion or a wider fret range.'))),
           null),
         ui.card(null, quizBox),
         (function () { var ct = ui.card('Chord tones', ui.facts(st.root, ch.formula)); ct.classList.add('keep'); /* stays its own box, beside the main one */ return ct; })(),
@@ -5777,8 +5992,9 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       else if (ap.tab === 'melody') nodes = melody(app);
       else if (ap.tab === 'tension') nodes = tension(app);
       else nodes = blues(app);
-      ui.fill(app.panel, tabs, nodes, h('p', { class: 'stats foot' },
-        h('span', null, 'Section accuracy ', h('b', null, ui.pct(s.c, s.a))), h('span', null, 'Phrases and progressions played ', h('b', null, s.done))));
+      /* The accuracy line shares the tab row, out on the left; the tabs keep their place. */
+      ui.fill(app.panel, h('div', { class: 'applyhead' }, h('p', { class: 'stats' },
+        h('span', null, 'Section accuracy ', h('b', null, ui.pct(s.c, s.a))), h('span', null, 'Phrases and progressions played ', h('b', null, s.done))), tabs), nodes);
     }
   };
 })(window);
@@ -5935,10 +6151,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
           : 'No weak intervals yet. Any interval under 70% over at least five answers will appear here and be asked more often.'),
           weak.length > 0 && ui.btn('Review them now', function () {
             var ids = weak.filter(function (c) { return c !== 'R'; }); app.session = null; app.go('locate', { intervals: ids }); }, 'primary')));
-      /* Two columns: Change the plan with Automatic review under it on the left, Today on the right. */
+      /* Two columns: Change the plan with Curriculum under it on the left, Automatic review above Today on the right. */
       ui.fill(app.panel, h('div', { class: 'dailycols' },
-        h('div', { class: 'dcol dleft' }, ui.card('Change the plan', addBox), reviewCard),
-        h('div', { class: 'dcol dright' }, todayCard, curriculumCard(app, routine))));
+        h('div', { class: 'dcol dleft' }, ui.card('Change the plan', addBox), curriculumCard(app, routine)),
+        h('div', { class: 'dcol dright' }, reviewCard, todayCard)));
       if (lastAdd0) {
         var la = lastAdd0; lastAdd = null; lastAdd0 = null;
         setTimeout(function () {
@@ -5956,7 +6172,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     ['sets','String Set Training'],['ear','Ear Training'],['chords','Chord Construction'],['apply','Musical Application']];
   var confirmReset = false;
   /* ===== Heat Map tab: every marker goes through the standard neck markers (same as Vertical and the idle previews), so the Interval / Degree / Note label toggle works here too. ===== */
-  var hm = { quiz: 'vertical', iv: 'all', dir: 'both', hl: null }; /* hl = { iv, col }: the shape cell lit on the neck */
+  var hm = { quiz: 'vertical', iv: 'all', dir: 'both', hl: null, chord: 'all' };
+  function hmQid(quiz) { return quiz === 'chords' && hm.chord !== 'all' && E.CHORDS[hm.chord] ? 'chords:' + hm.chord : quiz; } /* hl = { iv, col }: the shape cell lit on the neck */
   var HM_IVLBL = { b2: 'm2', '2': 'M2', b3: 'm3', '3': 'M3', '4': 'P4', b5: 'TT', '5': 'P5', b6: 'm6', '6': 'M6', b7: 'm7', '7': 'M7', '8': 'P8' };
   var HM_QUIZZES = [['vertical', 'Vertical Training'], ['horizontal', 'Horizontal Training'], ['locate-roots', 'Interval Locator: Roots'],
     ['locate', 'Interval Locator: Intervals'], ['sets', 'String Set Training'], ['chords', 'Chord Construction'], ['apply', 'Musical Application'],
@@ -6025,6 +6242,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
      Opacity is the shape's heat / 100; mastered shapes (heat 0) are not drawn. */
   function hmShapeMarkers(st, ivSel) {
     var out = [], rootPc = E.parseNote(st.root).pc, rootTone = ui.tone(st.root, 'R'), tgt = {}, hl = hm.hl;
+    var fretAcc = hmFa('vertical', String(rootPc));
     var rootPos = E.positions({ pc: rootPc, strings: E.STRINGS, fretMin: 0, fretMax: st.frets });
     var jobs = hl ? [{ iv: hl.iv, col: HM_VCOLS.filter(function (c) { return c.id === hl.col; })[0] || HM_VCOLS[7] }]
       : (ivSel === 'all' ? E.CATEGORIES.filter(function (c) { return c !== 'R'; }) : [ivSel]).map(function (c) { return { iv: c, col: HM_VCOLS[7] }; });
@@ -6039,9 +6257,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             var span = Math.abs(tp.s - rp.s), gb = S.hmVertical.cross(rp.s, tp.s);
             if (job.col.spans.indexOf(span) < 0 || job.col.gb.indexOf(gb) < 0) return;
             var b = S.hmVertical.get(S.hmVertical.key(cat, dir, span, gb)), pk = tp.s + ':' + tp.f;
-            if (tgt[pk] && tgt[pk].heat >= b.heat) return;
-            tgt[pk] = { heat: b.heat, m: ui.marker(tp, tone, 'tone hmv', { hmv: true, hmvOp: hmOp(b.heat),
-              hmvTitle: E.INTERVALS[spelled].sym + ' ' + (dir === 'up' ? 'above' : 'below') + ' (' + span + (span === 1 ? ' string' : ' strings') + (gb ? ', G\u2013B cross' : '') + ') \u00b7 Heat: ' + b.heat + '/100 \u00b7 Streak: ' + b.streak + '/5' }) };
+            var fHeat = hmHeatOf(fretAcc[pk]); /* same heat as the Accuracy by fret grid for this key, string and fret */
+            if (tgt[pk]) return;
+            tgt[pk] = { heat: fHeat, m: ui.marker(tp, tone, 'tone hmv', { hmv: true, hmvOp: hmOp(fHeat),
+              hmvTitle: E.INTERVALS[spelled].sym + ' ' + (dir === 'up' ? 'above' : 'below') + ' (' + span + (span === 1 ? ' string' : ' strings') + (gb ? ', G\u2013B cross' : '') + ') \u00b7 Heat: ' + fHeat + '/100' }) };
           });
         });
       });
@@ -6052,34 +6271,40 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   }
   /* Per-fret answers (data.fretAcc) for a quiz and key; Musical Application merges its three quizzes. */
   function hmFa(quiz, key) {
-    if (quiz !== 'apply') return S.fretAccFor(quiz, key);
+    if (quiz !== 'apply' && quiz !== 'chords') return S.fretAccFor(quiz, key);
     var o = {};
-    HM_APPLY.forEach(function (q) { var m = S.fretAccFor(q, key); Object.keys(m).forEach(function (k) { var r = m[k]; if (!r || !r.a) return; var t = o[k] || (o[k] = { a: 0, c: 0 }); t.a += r.a; t.c += r.c; }); });
+    (quiz === 'chords' ? Object.keys(E.CHORDS).map(function (t) { return 'chords:' + t; }) : HM_APPLY).forEach(function (q) { var m = S.fretAccFor(q, key); Object.keys(m).forEach(function (k) { var r = m[k]; if (!r || !r.a) return; var t = o[k] || (o[k] = { a: 0, c: 0 }); t.a += r.a; t.c += r.c; }); });
     return o;
   }
   /* Heat 0-100 from recorded accuracy: untried or all wrong = 100, fully reliable and always right = 0 (confidence builds over 5 answers). */
-  var HM_MINOP = 0.15; /* a mastered fret (heat 0) is faded, not removed, so its numbers stay readable */
-  function hmOp(heat) { return Math.max(HM_MINOP, heat / 100); }
+  /* 20 transparency levels: heat 100 = full colour (level 19), each 5 points of heat is one step, heat 5 or less (95%+ accuracy) = fully transparent (level 0). */
+  IT.heatOp = function (heat) { return Math.max(0, Math.min(19, Math.round((heat - 5) / 5))) / 19; };
+  function hmOp(heat) { return IT.heatOp(heat); }
   function hmAccOf(t) { return t && t.a ? Math.round(100 * t.c / t.a) : null; }
   function hmHeatOf(t) { return t && t.a ? Math.round(100 * (1 - (t.c / t.a) * Math.min(1, t.a / 5))) : 100; }
+  /* Heat 0-100 of one fret, exactly as in the Accuracy by fret grid (used by the Map on the quiz tabs). */
+  IT.hmFretHeat = function (quiz, key, s, f) { return hmHeatOf(S.fretAccFor(quiz, String(key))[s + ':' + f]); };
   /* Every other quiz on the neck: each note of the key, opacity = that fret's heat / 100, mastered frets hidden, roots kept as solid anchors. */
   function hmFretMarkers(st, quiz, ivSel) {
-    var out = [], key = E.parseNote(st.root).pc, fa = hmFa(quiz, String(key)), rootTone = ui.tone(st.root, 'R'), onlyRoots = quiz === 'locate-roots';
+    var out = [], key = E.parseNote(st.root).pc, fa = hmFa(quiz, String(key)), rootTone = ui.tone(st.root, 'R'), onlyRoots = quiz === 'locate-roots', chTones = quiz.indexOf('chords:') === 0 ? E.CHORDS[quiz.slice(7)].formula.map(E.category) : null;
+    /* String Sets and All quizzes (combined): standard interval colours, no rings or red; each non-root fades purely by its fret's heat (100 = full, 0 = mastered, never below 0.15). Roots stay at full brightness. */
+    var opOf = (quiz === 'sets' || quiz === 'all') ? function (hv) { return Math.max(0.15, hv / 100); } : hmOp;
     for (var s = 1; s <= 6; s++) for (var f = 0; f <= st.frets; f++) {
       var d = E.mod(E.pcAt(s, f) - key, 12), pos = { s: s, f: f }, t = fa[s + ':' + f], heat = hmHeatOf(t), acc = hmAccOf(t);
       var where = 'String ' + s + ', ' + (f ? 'fret ' + f : 'open') + ' \u00b7 Heat: ' + heat + '/100 \u00b7 ' + (acc === null ? 'no answers yet' : 'Accuracy: ' + acc + '% (' + t.c + ' of ' + t.a + ')');
       var lab = { hmv: true, hmvAcc: acc };
       if (d === 0) {
-        if (onlyRoots) out.push(ui.marker(pos, rootTone, 'root hmv', Object.assign({ hmvOp: hmOp(heat), hmvTitle: 'Root \u00b7 ' + where }, lab)));
-        else if (ivSel === '8') out.push(ui.marker(pos, ui.tone(st.root, '8'), 'tone hmv', Object.assign({ hmvOp: hmOp(heat), hmvTitle: 'P8 \u00b7 ' + where }, lab)));
+        if (onlyRoots) out.push(ui.marker(pos, rootTone, 'root hmv', Object.assign({ hmvOp: opOf(heat), hmvTitle: 'Root \u00b7 ' + where }, lab)));
+        else if (ivSel === '8') out.push(ui.marker(pos, ui.tone(st.root, '8'), 'tone hmv', Object.assign({ hmvOp: opOf(heat), hmvTitle: 'P8 \u00b7 ' + where }, lab)));
         else out.push(ui.marker(pos, rootTone, 'root', Object.assign({ hmvTitle: 'Root \u00b7 ' + where }, lab))); /* solid anchor, still labelled */
         continue;
       }
       if (onlyRoots) continue;
       var cat = E.CATEGORIES[d];
+      if (chTones && chTones.indexOf(cat) < 0) continue;
       if (ivSel !== 'all' && ivSel !== cat) continue;
       var spelled = E.interval(cat, st.tritone).id;
-      out.push(ui.marker(pos, ui.tone(st.root, spelled), 'tone hmv', Object.assign({ hmvOp: hmOp(heat), hmvTitle: E.INTERVALS[spelled].sym + ' \u00b7 ' + where }, lab)));
+      out.push(ui.marker(pos, ui.tone(st.root, spelled), 'tone hmv', Object.assign({ hmvOp: opOf(heat), hmvTitle: E.INTERVALS[spelled].sym + ' \u00b7 ' + where }, lab)));
     }
     return out;
   }
@@ -6148,6 +6373,64 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         h('thead', null, h('tr', null, [rootsQ ? 'String' : '', 'Heat', 'Answers'].map(function (x) { return h('th', null, x); }))), h('tbody', null, rows))),
       h('p', { class: 'hint' }, 'Heat 100 = untried or often missed, 0 = mastered, worked out from the recorded accuracy at each fret (all keys combined). Shape-level scores are only kept for Vertical Training so far.'));
   }
+  /* Right card for Chord Construction: pick a chord (or all), see the heat of each of its tones relative to the root (all keys combined). */
+  function hmChordCard(app, st) {
+    var types = Object.keys(E.CHORDS), rootPc = E.parseNote(st.root).pc;
+    function tally(qid) {
+      var t = {}, all = { a: 0, c: 0 };
+      for (var k = 0; k < 12; k++) {
+        var fa = hmFa(qid, String(k));
+        Object.keys(fa).forEach(function (fk) {
+          var r = fa[fk]; if (!r || !r.a) return;
+          var p = fk.split(':'), c = E.CATEGORIES[E.mod(E.pcAt(+p[0], +p[1]) - k, 12)], o = t[c] || (t[c] = { a: 0, c: 0 });
+          o.a += r.a; o.c += r.c; all.a += r.a; all.c += r.c;
+        });
+      }
+      return { by: t, all: all };
+    }
+    function heatCell(t, title) {
+      var heat = hmHeatOf(t.a ? t : null), td = h('td', { class: 'shcell' + (heat <= 0 ? ' done' : ''), title: 'Heat ' + heat + '/100' + (t.a ? ' \u00b7 ' + t.c + ' of ' + t.a + ' correct' : ' \u00b7 no answers yet') }, h('b', null, String(heat)));
+      td.style.setProperty('--hv', String(heat / 100)); return td;
+    }
+    var sel = hm.chord, chips = [h('button', { class: 'chip' + (sel === 'all' ? ' on' : ''), type: 'button', onclick: function () { hm.chord = 'all'; app.refresh(); } }, 'All chords')];
+    types.forEach(function (ty) {
+      var tl = tally('chords:' + ty).all, b = h('button', { class: 'chip' + (sel === ty ? ' on' : ''), type: 'button', title: E.CHORDS[ty].name + ' \u00b7 heat ' + hmHeatOf(tl.a ? tl : null) + '/100 \u00b7 ' + tl.a + ' answers', onclick: function () { hm.chord = ty; app.refresh(); } }, E.CHORDS[ty].name);
+      chips.push(b);
+    });
+    var cur = sel === 'all' ? tally('chords') : tally('chords:' + sel), rows;
+    if (sel === 'all') rows = types.map(function (ty) {
+      var tl = tally('chords:' + ty).all;
+      return h('tr', { style: '--n:9' }, h('th', { class: 'ivname' }, E.CHORDS[ty].name), heatCell(tl), h('td', { class: 'num' }, String(tl.a)));
+    });
+    else rows = E.CHORDS[sel].formula.map(function (id) {
+      var c = E.category(id), th = h('th', { class: 'ivname', title: id === 'R' ? 'Root' : E.INTERVALS[id].name }, id === 'R' ? 'Root' : (HM_IVLBL[c] || c) + (c !== id ? ' (' + E.INTERVALS[id].abbr + ')' : ''));
+      th.style.color = pcPick(rootPc + E.INTERVALS[c].semis);
+      var t = cur.by[c] || { a: 0, c: 0 };
+      return h('tr', { style: '--n:' + E.CHORDS[sel].formula.length }, th, heatCell(t), h('td', { class: 'num' }, String(t.a)));
+    });
+    /* Mouse wheel over any chord button (or the gaps between them) steps through All chords + every chord, across both rows, stopping at the first and last. */
+    var pick = h('div', { class: 'chips chordpick', style: 'flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 10px' }, chips), wheelAt = 0, wheelAcc = 0;
+    pick.addEventListener('wheel', function (e) {
+      if (e.ctrlKey) return; /* leave pinch-zoom alone */
+      e.preventDefault();
+      var dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (e.deltaMode === 1) dy *= 33; else if (e.deltaMode === 2) dy *= 400;
+      wheelAcc += dy;
+      var now = Date.now();
+      if (Math.abs(wheelAcc) < 40 || now - wheelAt < 110) return; /* one step per notch; trackpad bursts do not race through the list */
+      var order = ['all'].concat(types), i = order.indexOf(hm.chord); if (i < 0) i = 0;
+      var ni = Math.max(0, Math.min(order.length - 1, i + (wheelAcc > 0 ? 1 : -1))); /* stops at the first and last button; no wrapping */
+      wheelAcc = 0; wheelAt = now;
+      if (ni === i) return;
+      hm.chord = order[ni]; app.refresh();
+    }, { passive: false });
+    return h('section', { class: 'card ivcard chordcard' }, h('h3', null, 'Chord Mastery (0\u2013100 Heat)'),
+      pick,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'facts compact sumgrid chordtbl' },
+        h('thead', null, h('tr', null, [sel === 'all' ? 'Chord' : 'Chord tone', 'Heat', 'Answers'].map(function (x) { return h('th', null, x); }))), h('tbody', null, rows))),
+      h('p', { class: 'hint' }, (sel === 'all' ? 'Every chord combined; pick a chord to see its own tones, neck fades and Accuracy by fret. ' : E.CHORDS[sel].name + ': each row is how well you place that chord tone against the root, all keys combined. The neck and the Accuracy by fret grid show this chord only. ') +
+        'Heat 100 = untried or often missed, 0 = mastered. Each chord keeps its own saved results.'));
+  }
   sections.heatmap = {
     title: 'Heat Map', short: 'Heat Map',
     mount: function (app) {
@@ -6156,8 +6439,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       if (shared && hm.from !== shared.join()) { hm.from = shared.join(); hm.iv = shared.length === 1 && shared[0] !== 'R' ? shared[0] : 'all'; }
       var st = S.settings, key = String(E.parseNote(st.root).pc), isVert = hm.quiz === 'vertical', noIv = hm.quiz === 'locate-roots', ivSel = noIv ? 'all' : hm.iv;
       var hasFret = true; /* the Accuracy by fret grid is always shown */
-      app.board.set({ markers: isVert ? hmShapeMarkers(st, ivSel) : hmFretMarkers(st, hm.quiz, ivSel), onTap: function (s, f, m) { IT.audio.unlock(); IT.audio.note(m); } });
-      var name = HM_QUIZZES.filter(function (q) { return q[0] === hm.quiz; })[0][1] + (ivSel === 'all' ? '' : ' (' + HM_IVLBL[ivSel] + ' only)');
+      app.board.set({ markers: isVert ? hmShapeMarkers(st, ivSel) : hmFretMarkers(st, hmQid(hm.quiz), ivSel), onTap: function (s, f, m) { IT.audio.unlock(); IT.audio.note(m); } });
+      var name = HM_QUIZZES.filter(function (q) { return q[0] === hm.quiz; })[0][1] + (hm.quiz === 'chords' && hm.chord !== 'all' ? ' · ' + E.CHORDS[hm.chord].name : '') + (ivSel === 'all' ? '' : ' (' + HM_IVLBL[ivSel] + ' only)');
       /* Key and interval are picked on the left; picking an interval clears a lit shape cell so the filter shows. */
       var hmPick = function (k, iv) {
         if (k) { st.root = k; st.randomRoot = false; }
@@ -6170,8 +6453,17 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         dirField.style.opacity = '.4'; dirField.title = hm.quiz === 'horizontal' || hm.quiz === 'sets' ? 'Direction is only recorded for Vertical Training so far' : 'This quiz has no direction';
         dirField.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
       }
+      var quizSel = ui.select('hm-quiz', 'Quiz', HM_QUIZZES, hm.quiz, function (v) { hm.quiz = v; hm.hl = null; app.refresh(); });
+      quizSel.style.display = 'none';
+      /* Quiz tabs: the same strip, tab style and height as the Apply section's header row, so the boxes below start at the same place on both. */
+      var quizTabs = h('div', { class: 'subnav', role: 'tablist' }, ['locate-roots', 'locate', 'vertical', 'horizontal', 'sets', 'apply', 'chords', 'all'].map(function (id) { /* left-panel order; Chord Construction stays to the right of Musical Application */
+        return HM_QUIZZES.filter(function (q) { return q[0] === id; })[0];
+      }).map(function (q, i) {
+        return h('button', { type: 'button', role: 'tab', 'aria-selected': String(hm.quiz === q[0]), class: hm.quiz === q[0] ? 'on' : '',
+          onclick: function () { hm.quiz = q[0]; hm.hl = null; app.refresh(); } }, String.fromCharCode(65 + i) + '. ' + q[1]);
+      }));
       var hmCard = ui.card('Heat Map',
-        ui.select('hm-quiz', 'Quiz', HM_QUIZZES, hm.quiz, function (v) { hm.quiz = v; hm.hl = null; app.refresh(); }),
+        quizSel, /* kept in the card but hidden: the quiz is now picked with the tabs above the boxes, and this keeps the card's layout rules (which count it) unchanged */
         dirField,
         ui.rootPicker('Key', st.root, function (v) { hmPick(v, null); }),
         ui.chips('Interval', [['all', 'All', 'Show all intervals']].concat(E.CATEGORIES.slice(1).map(function (c) {
@@ -6205,10 +6497,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         hmRow.addEventListener('wheel', hmWheel, { passive: false });
         Array.prototype.forEach.call(hmRow.querySelectorAll('button'), function (b) { b.addEventListener('wheel', hmWheel, { passive: false }); });
       }
-      var rightCard = isVert ? hmShapeCard(app, st) : hmHeatCard(hm.quiz, st), fgCard = null;
+      var rightCard = isVert ? hmShapeCard(app, st) : hm.quiz === 'chords' ? hmChordCard(app, st) : hmHeatCard(hm.quiz, st), fgCard = null;
       if (hasFret) {
         /* Accuracy by fret: open string and frets 1-12 across, strings 1 (high E) to 6 (low E) down, for the quiz, key and interval picked above. */
-        var fgData = hmFa(hm.quiz, key), fgAny = false, PCN = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+        var fgData = hmFa(hmQid(hm.quiz), key), fgAny = false, PCN = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
         var fgHead = h('tr', null, [h('th', null, '')].concat([0,1,2,3,4,5,6,7,8,9,10,11,12].map(function (f) { return h('th', { title: f ? 'Fret ' + f : 'Open string' }, String(f)); })));
         var fgRows = [1,2,3,4,5,6].map(function (s) {
           return h('tr', null, [h('th', { class: 'ivname' }, String(s))].concat([0,1,2,3,4,5,6,7,8,9,10,11,12].map(function (f) {
@@ -6237,7 +6529,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         if (ivSel !== 'all') fgIv.style.borderColor = pcCol(fgPc + E.INTERVALS[ivSel].semis);
         fgCard.insertBefore(h('div', { class: 'fgtag' }, [fgRoot, fgIv]), fgCard.firstChild);
       }
-      ui.fill(app.panel, hmCard, rightCard, fgCard);
+      ui.fill(app.panel, h('div', { class: 'applyhead hmhead' }, quizTabs), hmCard, rightCard, fgCard);
     }
   };
 
@@ -6275,10 +6567,6 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       var area = h('textarea', { id: 'backup', rows: 2, 'aria-label': 'Backup text', placeholder: 'Backup text appears here. Paste a backup here to restore it.' });
       var note = h('p', { class: 'readout', 'aria-live': 'polite' });
       ui.fill(app.panel, h('div', { class: 'prog' }, h('div', { class: 'pcol' },
-        ui.card('Overall',
-          h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(totals.c, totals.a))), h('span', null, 'Answers ', h('b', null, totals.a)),
-            h('span', null, 'Ear level ', h('b', null, data.earLevel + ' of ' + S.LEVELS.length))),
-          S.saveFailed && h('p', { class: 'verdict bad' }, 'This browser is blocking storage, so progress will be lost when you close the page.')),
         ui.card('Review',
           h('p', null, weak.length ? 'Weak intervals: ' + weak.map(function (c) { return E.INTERVALS[c].name; }).join(', ') + '.' : 'No weak intervals detected. They show up after at least five answers under 70%.'),
           h('div', { class: 'row' },
@@ -6288,6 +6576,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         ui.card('Interval mastery', mastery,
           h('p', { class: 'hint' }, 'Proficient: 80% or better over 10+ answers. Mastered: 90% or better over 20 answers, practised on at least two days.'))),
         h('div', { class: 'pcol' },
+        ui.card('Overall',
+          h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(totals.c, totals.a))), h('span', null, 'Answers ', h('b', null, totals.a)),
+            h('span', null, 'Ear level ', h('b', null, data.earLevel + ' of ' + S.LEVELS.length))),
+          S.saveFailed && h('p', { class: 'verdict bad' }, 'This browser is blocking storage, so progress will be lost when you close the page.')),
         ui.card('Sections', h('div', { class: 'tablewrap' }, h('table', { class: 'facts compact wrap' },
           h('thead', null, h('tr', null, ['Section','Answers','Accuracy','Other'].map(function (t) { return h('th', null, t); }))),
           h('tbody', null, NINE.map(function (n) {
@@ -6303,7 +6595,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             var q = k.split(':'); return 'string ' + q[0] + ', fret ' + q[1] + ' (' + wf[k] + '×)'; }).join('; ');
           return h('div', null,
             h('p', null, log.length + ' missed ' + (log.length === 1 ? 'question' : 'questions') + ' logged. Most missed positions: ' + (worst || 'none tapped') + '.'),
-            h('div', { class: 'tablewrap' }, h('table', { class: 'facts compact wrap' },
+            h('div', { class: 'tablewrap mscroll' }, h('table', { class: 'facts compact wrap' },
               h('thead', null, h('tr', null, ['When','Question','Correct answer'].map(function (t) { return h('th', null, t); }))),
               h('tbody', null, log.slice(-25).reverse().map(function (e) {
                 return h('tr', null, h('td', null, new Date(e.t).toLocaleDateString() + ' ' + new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })),
@@ -6358,7 +6650,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
 (function (root) {
   'use strict';
   var IT = root.IT, E = IT.engine, S = IT.store, A = IT.audio, ui = IT.ui, h = ui.h;
-  var ORDER = ['explore','chords','vertical','horizontal','locate','sets','ear','daily','apply','heatmap','progress'];
+  var ORDER = ['explore','locate','vertical','horizontal','sets','chords','ear','daily','apply','heatmap','progress'];
   var $ = function (id) { return document.getElementById(id); };
   var cleanups = [], lastActivity = 0, seenDay = { a: 0, c: 0 };
 
@@ -6541,6 +6833,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         } else dyBefore += EXPLORE_TITLE_DY;
       }
       before.forEach(function (n) { var i = kids.indexOf(n), dx = dxOf[i] || 0; if (dx || dyBefore) n.style.translate = dx + 'px ' + dyBefore + 'px'; });
+      /* Explore: the Dot labels buttons alone sit 14px higher (the Root column stays put). */
+      if (app.current === 'explore') { var dlUp = card.querySelector(':scope > .row.fields > .field:first-child'); if (dlUp) dlUp.style.translate = '0 -14px'; }
       /* Rows below move up under Reset/Clear (only while everything after the key block is plain buttons or text). */
       var upBelow = false;
       if (!heat && after.length && after[0].previousElementSibling === kg) upBelow = true;
@@ -6571,7 +6865,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             if (exNote) { exNote.style.position = 'relative'; exNote.style.top = '3px'; } /* the "Tap a root..." text sits 3px lower, without changing the box height */
             var dotSeg = card.querySelector(':scope > .row.fields .seg') || exBtns[exBtns.length - 1], lastB = dotSeg.getBoundingClientRect(), rowMid = (lastB.top + lastB.bottom) / 2; /* Reset / Clear sit beside the Dot labels buttons */
             var tl = Math.min.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().left; })), tt = Math.min.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().top; })), tbm = Math.max.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().bottom; }));
-            exTools.style.translate = ((lastB.right + 25 * z - tl) / z) + 'px ' + ((rowMid - (tt + tbm) / 2) / z) + 'px';
+            var tr = Math.max.apply(null, tb0.map(function (n) { return n.getBoundingClientRect().right; }));
+            exTools.style.translate = (((lastB.left + lastB.right) / 2 - (tl + tr) / 2) / z) + 'px ' + ((lastB.bottom + 12 * z - tt) / z) + 'px'; /* centred under the Dot labels buttons, 12px below them */
           }
         }
       }
@@ -6613,14 +6908,14 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
         var c = mainCard(); if (!c) return;
         var z = zoomOf(), r = rowsOf(c), cr = c.getBoundingClientRect();
         var chips = c.querySelector('.keyiv .chips.aligned'), kwh = c.querySelector('.keyiv .keywheel'); /* where the interval buttons really end up on this page */
-        res[id] = { h: cr.height / z, chips: chips ? (chips.getBoundingClientRect().top - cr.top) / z : null,
+        res[id] = { cx: chips ? ((chips.getBoundingClientRect().left + chips.getBoundingClientRect().right) / 2 - (cr.left + cr.right) / 2) / z : null, h: cr.height / z, chips: chips ? (chips.getBoundingClientRect().top - cr.top) / z : null,
           root: r.root ? (r.root.getBoundingClientRect().top - cr.top) / z : null,
           iv: r.iv ? (r.iv.getBoundingClientRect().top - cr.top) / z : null,
           kw: kwh ? (kwh.getBoundingClientRect().top - cr.top) / z : null, /* top of the key wheel itself */
           ctl: (function () { var ls = Array.prototype.filter.call(c.querySelectorAll('.row.fields .lbl'), function (l) { return l.getBoundingClientRect().height && !/^\s*(root|key)\s*$|interval/i.test(l.textContent); }); return ls.length ? Math.min.apply(null, ls.map(function (l) { return (l.getBoundingClientRect().top - cr.top) / z; })) : null; })() }; /* top of the first control label (Root string, Task, Mode...) */
       });
     } finally { app.current = cur; app.preset = preset; measuring = false; }
-    if (res.vertical) ref = { loc: res.locate ? res.locate.h : null, h: Math.max(res.vertical.h, res.sets ? res.sets.h : 0), root: res.vertical.root, iv: res.vertical.iv, chips: res.vertical.chips, kw: res.vertical.kw, ctl: res.vertical.ctl };
+    if (res.vertical) ref = { cx: res.vertical.cx, loc: res.locate ? res.locate.h : null, h: Math.max(res.vertical.h, res.sets ? res.sets.h : 0), root: res.vertical.root, iv: res.vertical.iv, chips: res.vertical.chips, kw: res.vertical.kw, ctl: res.vertical.ctl };
   }
   function alignRows() {
     if (measuring || !ref || !ALIGN[app.current]) return;
@@ -6687,8 +6982,21 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
   if (document.readyState === 'complete') setTimeout(settleOnce, 250);
   else root.addEventListener('load', function () { setTimeout(settleOnce, 250); });
 
+  /* Two interval sets: Locate and Explore share one (Reset = R, 3, 5, 8); every other page shares the other (Reset = nothing). Entering a page from the other group swaps them in. */
+  var IV_KEYS = ['intervals', 'explore', 'sharedIv'];
+  function ivSwap(id) {
+    var d = S.data, st = S.settings, g = (id === 'locate' || id === 'explore') ? 'lx' : 'other';
+    var act = d.ivActive || (d.ivActive = g);
+    if (act === g) return;
+    var gr = d.ivGroups || (d.ivGroups = {}), snap = {};
+    IV_KEYS.forEach(function (k) { snap[k] = (st[k] || []).slice(); });
+    gr[act] = snap;
+    if (gr[g]) IV_KEYS.forEach(function (k) { st[k] = (gr[g][k] || []).slice(); });
+    d.ivActive = g; S.save();
+  }
   function render(fresh) {
-    if (!measuring && !ref && (ALIGN[app.current] || FOLLOW[app.current]) && app.board) measureRef();
+    if (!measuring) ivSwap(app.current);
+    if (!measuring && !ref && (ALIGN[app.current] || FOLLOW[app.current] || app.current === 'ear') && app.board) measureRef();
     cleanups.splice(0).forEach(function (fn) { fn(); });
     var sec = IT.sections[app.current], scroll = app.panel.scrollTop;
     if (!measuring) { if (fresh && app.current === 'heatmap' && IT.heatEnter) IT.heatEnter(app._lastSec); app._lastSec = app.current; } /* Heat Map opens on the quiz you came from */
@@ -6716,6 +7024,10 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     alignRows();
     followRef();
     recenterOverIntervals();
+    /* Ear has no key wheel beside its controls, so its content is moved right by the same amount (the interval-button centre line of the other pages). Chords is left centred on its own box, under the quiz title, whether or not a quiz is open. */
+    if (!measuring && app.current === 'ear' && ref && ref.cx > 0) {
+      var cc0 = mainCard(); if (cc0) cc0.style.paddingLeft = (parseFloat(getComputedStyle(cc0).paddingLeft) + 2 * ref.cx) + 'px';
+    }
     /* Vertical is the reference for String Sets, Chords and Apply: once it is really on screen, take its true wheel / interval-row heights (the off-screen measuring pass can be a pixel or two off). */
     if (!measuring && ref && app.current === 'vertical') {
       var lc = mainCard(), lw = lc && lc.querySelector('.keyiv .keywheel'), lz = zoomOf() || 1;
@@ -6971,7 +7283,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
           st.strings = v.sort(function (a, b) { return b - a; }); app.changed(); }),
         h('p', { class: 'hint' }, 'Tuning: standard E A D G B E (low to high).')),
       ui.card('Exercises',
-        ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['5','4','8','3','b3'] }),
+        ui.intervalChips('Intervals', st.intervals, function (v) { ui.syncIv(v, true); app.changed(); }, { defaults: ['3','5','8'] }),
         h('div', { class: 'row fields' },
           ui.seg('Direction', [['up','Above'],['down','Below'],['both','Both']], st.direction, set('direction')),
           ui.seg('Difficulty', [['anywhere','Any octave'],['exact','Exact pitch']], st.difficulty, set('difficulty')),
@@ -7083,7 +7395,8 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     /* Click or drag the thin bar on the bottom border to move along the neck. Touch screens just swipe. */
     (function (box) {
       var grab = null; /* pointer offset inside the thumb while dragging */
-      var onBar = function (e) { var r = box.getBoundingClientRect(); return box.scrollWidth > box.clientWidth + 1 && e.clientY >= r.bottom - 11 && e.clientY <= r.bottom; };
+      var onBar = function (e) { var r = box.getBoundingClientRect(); return box.scrollWidth > box.clientWidth + 1 && e.clientY >= r.bottom - 18 && e.clientY <= r.bottom + 4; }; /* an 18px strip along the bottom edge, not just the 3px line */
+      box._onBar = onBar;
       var move = function (e) {
         var vw = box.clientWidth, sw = box.scrollWidth, tw = vw * vw / sw;
         box.scrollLeft = (e.clientX - box.getBoundingClientRect().left - grab) / (vw - tw) * (sw - vw);
@@ -7091,6 +7404,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       box.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 || e.pointerType === 'touch' || !onBar(e)) return;
         e.preventDefault();
+        if (box._glideRaf) { cancelAnimationFrame(box._glideRaf); box._glideRaf = 0; box._glideT = null; }
         var tw = box.clientWidth * box.clientWidth / box.scrollWidth, at = e.clientX - box.getBoundingClientRect().left;
         var tx = box.scrollLeft / box.scrollWidth * box.clientWidth;
         grab = at >= tx && at <= tx + tw ? at - tx : tw / 2; /* a click beside the thumb jumps it there */
@@ -7101,6 +7415,24 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { box.addEventListener(t, function () { grab = null; }); });
     })($('board'));
     $('board').addEventListener('wheel', function (e) {
+      var bx = $('board');
+      if (bx._onBar && bx._onBar(e) && !e.ctrlKey) { /* hovering the scroll bar: the wheel moves along the neck (never changes the key) */
+        e.preventDefault();
+        var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? bx.clientWidth : 1, maxL = bx.scrollWidth - bx.clientWidth;
+        /* Glide: every wheel notch moves a target and the neck eases toward it frame by frame, like dragging the thumb. */
+        if (bx._glideT == null) bx._glideT = bx.scrollLeft;
+        bx._glideT = Math.max(0, Math.min(maxL, bx._glideT + ((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit) * 1.5));
+        if (!bx._glideRaf) {
+          var glide = function () {
+            var d = bx._glideT - bx.scrollLeft;
+            if (Math.abs(d) < 0.5) { bx.scrollLeft = bx._glideT; bx._glideT = null; bx._glideRaf = 0; return; }
+            bx.scrollLeft += d * 0.18;
+            bx._glideRaf = requestAnimationFrame(glide);
+          };
+          bx._glideRaf = requestAnimationFrame(glide);
+        }
+        return;
+      }
       if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
       if (app.current === 'progress' || app.current === 'daily') return;
       e.preventDefault();
@@ -7124,11 +7456,15 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       rb.addEventListener('click', function () {
         if (!armed) { rb.textContent = 'Sure?'; rb.classList.add('on'); armed = setTimeout(function () { armed = 0; rb.textContent = 'Reset'; rb.classList.remove('on'); }, 3000); return; }
         clearTimeout(armed); armed = 0;
+        /* Press every Reset button inside the boxes on this screen first (they restore the starting intervals), then reset everything else. */
+        Array.prototype.forEach.call(document.querySelectorAll('.ivtools button'), function (b) { if (b.textContent.trim() === 'Reset') b.click(); });
         var d = S.defaults ? S.defaults().settings : null, st = S.settings;
-        ['root','intervals','explore','randomRoot','frets','fretMin','fretMax','strings','direction','difficulty','labels','labelStyle','tritone','accidentals','chroma','paths','counts','pathDir','show3StringOctaves','weakmap','missmap','allRoots'].forEach(function (k) {
+        ['root','intervals','explore','randomRoot','frets','fretMin','fretMax','strings','direction','difficulty','labels','labelStyle','tritone','accidentals','chroma','paths','counts','pathDir','show3StringOctaves','weakmap','missmap','allRoots','sectionHeatMap'].forEach(function (k) {
           var v = d ? d[k] : undefined; if (v !== undefined) st[k] = v;
         });
         st.sharedIv = st.intervals.slice(); if (S.data.ivKey) S.data.ivKey = {};
+        S.data.ivGroups = { lx: { intervals: ['3','5','8'], explore: ['3','5','8'], sharedIv: ['3','5','8'] }, other: { intervals: [], explore: [], sharedIv: [] } };
+        S.data.ivActive = 'lx';
         S.save();
         try { location.reload(); } catch (e) { app.go('explore'); }
       });
@@ -7262,7 +7598,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     Array.prototype.forEach.call(titles, function (p) {
       p.style.translate = '';
       var card = p.closest('.card');
-      var tl0 = card && card.querySelector('.ivtools:not(.solo-tools)'), ref = card && (card.querySelector('.keyiv .chips.aligned') || (tl0 && tl0.parentNode && tl0.parentNode.querySelector(':scope > .chips')) || tl0 || card.querySelector('.cd-btns'));
+      var tl0 = card && card.querySelector('.ivtools:not(.solo-tools)'), ref = card && (card.querySelector('.keyiv .chips.aligned') || (tl0 && tl0.parentNode && tl0.parentNode.querySelector(':scope > .chips')) || tl0 || card.querySelector('.cd-btns') || (card.closest('#panel[data-sec="ear"]') && card.querySelector(':scope > .row.fields')));
       /* Apply section: the title is centred over the "Which chords" (section heading) text just below it, whatever else is in the box. */
       var hd = card && card.closest('#panel[data-sec="apply"]') && card.querySelector('h3'), hr = null;
       if (hd) { var rg = document.createRange(); rg.selectNodeContents(hd); hr = rg.getBoundingClientRect(); }
@@ -7402,8 +7738,10 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
   .card.hasquiz.qt-card .ivtools.qt-tools > .btn { min-width: 0; padding-left: 4px; padding-right: 4px; justify-content: center; }
   /* 2 x 2 grid locked to the Start quiz button: Reset | Clear on row 1, P1 | Map (32px squares) on row 2, each centred under the half above. */
   .card.hasquiz.qt-card .ivtools.qt-tools { display: grid !important; grid-template-columns: 1fr 1fr; justify-items: center; align-items: center; gap: 6px 4px !important; }
-  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools { grid-template-rows: 32px; } /* no Reset / Clear: P1 | Map take row 1, directly under Start quiz */
-  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools > .btn { grid-row: 1; }
+  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools.rc-tools { grid-template-rows: auto 32px; }
+  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools.rc-tools > .btn { grid-row: auto; }
+  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools:not(.rc-tools) { grid-template-rows: 32px; } /* no Reset / Clear: P1 | Map take row 1, directly under Start quiz */
+  .card.hasquiz.qt-card .ivtools.qt-tools.solo-tools:not(.rc-tools) > .btn { grid-row: 1; }
   .card.hasquiz.qt-card .ivtools.qt-tools > .btn.rootsbtn, .card.hasquiz.qt-card .ivtools.qt-tools > .btn.hmbtn { flex: none; width: 32px; height: 32px; min-height: 32px !important; padding: 0 !important; margin: 0; font-size: 12px !important; border-radius: 4px !important; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
   .card.hasquiz.qt-card .ivtools.qt-tools > .btn:not(.rootsbtn):not(.hmbtn) { width: 100%; }
   /* Smaller Reset / Clear, so the stack sits neatly under the Start quiz button. */
@@ -7435,11 +7773,19 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
     Array.prototype.forEach.call(panel.querySelectorAll('.card.hasquiz'), function (card) {
       var tools = card.querySelector('.ivtools'), btn = card.querySelector('.drill .startquiz');
       /* Chords / Apply have no interval selector: give them the same P1 + Map row under Start quiz. */
-      if (!tools && btn && (panel.dataset.sec === 'chords' || panel.dataset.sec === 'apply')) {
+      if (!tools && btn && (panel.dataset.sec === 'chords' || panel.dataset.sec === 'apply' || panel.dataset.sec === 'locate' || panel.dataset.sec === 'horizontal')) {
         tools = document.createElement('div'); tools.className = 'ivtools solo-tools';
         var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn mini rootsbtn' + (IT.store.settings.allRoots ? ' on' : ''); rb.title = 'Show every root square on the fretboard';
         var rf = IT.rootFace(IT.store.settings.root || 'C'); rb.textContent = rf.label; rb.style.setProperty('--ar-fill', rf.fill); rb.style.setProperty('--ar-ink', rf.ink); rb.setAttribute('aria-pressed', String(!!IT.store.settings.allRoots));
         rb.addEventListener('click', function () { var S0 = IT.store; S0.settings.allRoots = !S0.settings.allRoots; S0.save(); rb.classList.toggle('on', !!S0.settings.allRoots); rb.setAttribute('aria-pressed', String(!!S0.settings.allRoots)); if (IT.app && IT.app.board) IT.app.board.draw(); });
+        if (panel.dataset.sec === 'chords' && IT.chordsTools) {
+          tools.classList.add('rc-tools');
+          [['Reset', 'Restore the starting chord settings', 'reset'], ['Clear', 'Show all chord tones, every inversion', 'clear']].forEach(function (d) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn mini'; b.textContent = d[0]; b.title = d[1];
+            b.addEventListener('click', function () { IT.chordsTools[d[2]](); });
+            tools.appendChild(b);
+          });
+        }
         tools.appendChild(rb); tools.appendChild(IT.ui.hmBtn());
         card.appendChild(tools); IT.ui.syncHm();
       }
@@ -7848,13 +8194,33 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
     app.classList.toggle('facts-on', !!box.firstChild);
     app.classList.toggle('facts-hz', !!(IT.app && IT.app.current === 'horizontal'));
   }
-  IT.factsDock = {
-    fromStaff: function (st) {
-      box.textContent = '';
-      if (st && st.root) box.appendChild(IT.ui.card('What you are seeing', IT.ui.facts(st.root, ['R'].concat(st.ids || []), 1)));
-      flags();
-    }
-  };
+  /* Only the intervals switched on in the page's interval changers (never the root row, never whatever else is on the neck). */
+  var lastSt = null, shownSig = null;
+  function activeIds() {
+    var E = IT.engine, S = IT.store.settings, cur = IT.app && IT.app.current;
+    var key = cur === 'explore' ? 'explore' : (cur === 'apply' || cur === 'ear' || cur === 'heatmap') ? 'sharedIv' : 'intervals';
+    var list = S[key] || S.intervals || [];
+    return E.CATEGORIES.filter(function (id) { return id !== 'R' && list.indexOf(id) >= 0; });
+  }
+  function refresh(force) {
+    var st = lastSt, root = (st && st.root) || IT.store.settings.root || 'C', ids = activeIds();
+    var sig = root + '|' + ids.join(',') + '|' + (IT.store.settings.tritone || '');
+    if (!force && sig === shownSig && box.firstChild) return;
+    shownSig = sig;
+    box.textContent = '';
+    box.appendChild(IT.ui.card('What you are seeing', IT.ui.facts(root, ids, 1))); /* never removed: with no interval switched on it is just the headings */
+    flags();
+  }
+  IT.factsDock = { fromStaff: function (st) { lastSt = st; refresh(true); } };
+  if (IT.Fretboard && !IT.Fretboard.prototype._factsWrapped) { /* a chip change redraws the neck: keep the table in step even when the staff's own notes did not change */
+    var drawPrev = IT.Fretboard.prototype.draw;
+    IT.Fretboard.prototype.draw = function () {
+      var out = drawPrev.apply(this, arguments);
+      try { if (this === (IT.app && IT.app.board)) { if (IT.staff && IT.staff.state) lastSt = IT.staff.state() || lastSt; refresh(false); } } catch (e) {}
+      return out;
+    };
+    IT.Fretboard.prototype._factsWrapped = true;
+  }
   new MutationObserver(function () { Promise.resolve().then(flags); }).observe(document.getElementById('panel'), { childList: true });
   if (IT.staff && IT.staff.state) IT.factsDock.fromStaff(IT.staff.state()); else flags();
 })();
@@ -8268,6 +8634,11 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
 <style id="hz_title_center_v1">
 /* Horizontal section, second box: the title ("C major along string 5, descending") is pinned to the box's own centre line, the same one the strip and buttons use. */
 #panel[data-sec="horizontal"] .card.keep > .prompt.small { display: block; box-sizing: border-box; width: 100%; padding: 0; margin-left: auto !important; margin-right: auto !important; text-align: center; translate: none; }
+/* Horizontal (Scale): the title stays at the top; the note strip, buttons, status and tempo note share the rest of the box's height with equal gaps above, between and below. */
+#panel[data-sec="horizontal"] .card.keep:has(> .prompt.small:first-child) { display: flex; flex-direction: column; }
+#panel[data-sec="horizontal"] .card.keep:has(> .prompt.small:first-child) > * { margin-top: auto !important; margin-bottom: auto !important; }
+#panel[data-sec="horizontal"] .card.keep:has(> .prompt.small:first-child) > .prompt.small:first-child { margin-top: 0 !important; }
+#panel[data-sec="horizontal"] .card.keep:has(> .prompt.small:first-child)::after { content: ""; margin-top: auto; }
 </style>
 <style id="settings_compact_v1">
 /* Settings sheet: every font and control is much smaller than anything on the main page. */
@@ -8430,6 +8801,39 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
 #sheet#sheet #sheetbody .chips.aligned:has(> .ivallwrap) { padding-bottom: 30px !important; }
 #sheet#sheet #sheetbody .chips.aligned > .ivallwrap { margin-top: 4px; }
 </style>
+<style id="ear_stack_v1">
+/* Ear: Play sits higher, centred under the title; Difficulty centred beneath it; Starting note stays below. */
+#panel[data-sec="ear"] .card.hasquiz:has(.drill .startquiz) > .quizhead { padding-bottom: 4px; }
+#panel#panel[data-sec="ear"] .card.hasquiz > .row.fields { flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin-top: 0; }
+#panel#panel[data-sec="ear"] .card.hasquiz > .row.fields > .field { align-items: center; }
+</style>
+<style id="panel_ruler_lines_off_v1">
+/* The bracket lines above the interval buttons are removed inside the boxes only (the top bar keeps its own). The roman numerals stay. */
+#panel .ivruler path { display: none !important; }
+</style>
+<style id="hm_tables_align_v1">
+/* Heat Map right-hand boxes: the label, Heat and Answers columns are the same width in every tab, and labels and numbers sit in the middle of their rows, so nothing jumps when you switch tabs. */
+#panel[data-sec="heatmap"] .ivcard table.sumgrid:not(:has(thead th:nth-child(4))) { table-layout: fixed; width: 100%; }
+#panel[data-sec="heatmap"] .ivcard table.sumgrid:not(:has(thead th:nth-child(4))) thead th:nth-child(1) { width: 22%; }
+#panel[data-sec="heatmap"] .ivcard table.sumgrid:not(:has(thead th:nth-child(4))) thead th:nth-child(2) { width: 39%; }
+#panel[data-sec="heatmap"] .ivcard table.sumgrid:not(:has(thead th:nth-child(4))) thead th:nth-child(3) { width: 39%; }
+#panel[data-sec="heatmap"] .ivcard table.sumgrid th, #panel[data-sec="heatmap"] .ivcard table.sumgrid td { vertical-align: middle; text-align: center; }
+#panel[data-sec="heatmap"] .ivcard table.sumgrid td.shcell b { display: block; }
+</style>
+<style id="panel_ruler_numerals_off_v1">
+/* No roman numerals over the interval buttons inside the boxes (the top bar keeps its own); the label comes back down to sit just above the buttons. */
+#panel .ivruler text, #panel .ivruler .ivnum { display: none !important; }
+#panel .field:has(> .chips.ivruled) > .lbl { top: -4px; }
+</style>
+<style id="map_btn_like_clear_v1">
+/* Map button: exactly the Clear button's shape (same height, padding, radius, size and weight; same width as the half it sits in). */
+#panel#panel .ivtools > .btn.hmbtn, #panel#panel .card.hasquiz.qt-card .ivtools.qt-tools > .btn.hmbtn { width: auto; height: auto; min-height: 24px !important; padding: 2px 4px !important; font-size: 11px !important; line-height: 1.2; font-weight: 400; border-radius: 7px; }
+@media (min-width: 600px) { #panel#panel .card.hasquiz.qt-card .ivtools.qt-tools > .btn.hmbtn { width: 100%; } }
+#panel#panel .card.hasquiz.qt-card .ivtools.qt-tools.rc-tools { grid-template-rows: auto 32px; }
+</style>
+
+
+
 <script id="hm_center_v1">
 /* Heat Map: the "Heat Map" title and the Direction buttons sit centred over the interval row (All through P8), not over the whole box. */
 (function () {
@@ -8456,6 +8860,60 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
   new MutationObserver(function () { if (!busy) queue(); }).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-sec', 'class'] });
   window.addEventListener('resize', queue);
   queue(); setTimeout(queue, 300); setTimeout(queue, 800);
+})();
+</script>
+<script id="chords_q_center_v1">
+/* Chords: while the quiz is open, the question line ("Which tone of C is the ? dot?") is centred on the same centre line as the title above it ("Quiz in progress"). */
+(function () {
+  var panel = document.getElementById('panel'); if (!panel) return;
+  var busy = false, raf = 0, settle = 0;
+  function mid(el) { var rg = document.createRange(); rg.selectNodeContents(el); var r = rg.getBoundingClientRect(); return r.width ? (r.left + r.right) / 2 : null; }
+  function align() {
+    raf = 0; if (busy) return; busy = true;
+    try {
+      Array.prototype.forEach.call(panel.querySelectorAll('.drill .qpanel'), function (qp) {
+        qp.style.removeProperty('padding-left'); qp.style.removeProperty('padding-right');
+        var pr = qp.querySelector('.prompt.small'); if (!pr) return;
+        pr.style.transform = '';
+        if (panel.getAttribute('data-sec') !== 'chords') return;
+        var drill = qp.closest('.drill'), title = drill && drill.querySelector(':scope > .prompt'); if (!title) return;
+        var tc = mid(title), pc = mid(pr); if (tc == null || pc == null) return;
+        var z = parseFloat(getComputedStyle(panel).zoom) || 1, d = (tc - pc) / z;
+        if (Math.abs(d) >= 0.5) pr.style.transform = 'translateX(' + d + 'px)';
+      });
+    } finally { busy = false; }
+  }
+  function queue() { if (!raf) raf = requestAnimationFrame(align); clearTimeout(settle); settle = setTimeout(align, 450); }
+  new MutationObserver(function () { if (!busy) queue(); }).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  window.addEventListener('resize', queue);
+  queue();
+})();
+</script>
+<script id="hm_interval_lbl_v1">
+/* Heat Map: the "Interval" label is centred under the "Heat Map" title instead of over the chip row (which sits beside the Key column). */
+(function () {
+  var panel = document.getElementById('panel'); if (!panel) return;
+  var busy = false, raf = 0, settle = 0;
+  function align() {
+    raf = 0; if (busy) return; busy = true;
+    try {
+      Array.prototype.forEach.call(panel.querySelectorAll('.hmcard'), function (card) {
+        var title = card.querySelector(':scope > h3'), lbl = card.querySelector('.field.wide > .lbl'); if (!title || !lbl) return;
+        if (panel.getAttribute('data-sec') !== 'heatmap') { lbl.style.removeProperty('transform'); return; }
+        lbl.style.transform = '';
+        var rg = document.createRange(); rg.selectNodeContents(title);
+        var t = rg.getBoundingClientRect(), l = lbl.getBoundingClientRect(); if (!t.width || !l.width) return;
+        var r2 = document.createRange(); r2.selectNodeContents(lbl); var tx = r2.getBoundingClientRect();
+        var z = parseFloat(getComputedStyle(panel).zoom) || 1;
+        var d = ((t.left + t.right) / 2 - (tx.left + tx.right) / 2) / z;
+        if (Math.abs(d) >= 0.5) lbl.style.transform = 'translateX(' + d + 'px)';
+      });
+    } finally { busy = false; }
+  }
+  function queue() { if (!raf) raf = requestAnimationFrame(align); clearTimeout(settle); settle = setTimeout(align, 300); }
+  new MutationObserver(function () { if (!busy) queue(); }).observe(panel, { childList: true, subtree: true });
+  window.addEventListener('resize', queue);
+  queue();
 })();
 </script>
 </body>
