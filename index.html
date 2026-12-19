@@ -2647,11 +2647,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       if (m.hmvOp != null) {
         Array.prototype.forEach.call(inner.children, function (ch) {
           if (ch.getAttribute('class') === 'under') { ch.style.display = 'none'; return; }
-          if (ch.localName === 'text') {
-            if (m.hmvOp < 0.5 && typeof bodyEl !== 'undefined' && bodyEl && bodyEl.style.fill) { /* nearly see-through icon: the label takes the icon's own colour; a thin outline in the page colour keeps strings from running through the letters (no block) */
-              ch.style.setProperty('fill', bodyEl.style.fill, 'important'); ch.style.setProperty('stroke', 'var(--bg)', 'important'); ch.style.setProperty('stroke-width', '3.5px', 'important');
-              ch.style.setProperty('stroke-linejoin', 'round', 'important'); ch.style.setProperty('paint-order', 'stroke', 'important');
-            }
+          if (ch.localName === 'text') { ch.style.opacity = m.hmvOp; /* label keeps the default icon font (dark, no outline) and fades with its icon */
             return;
           }
           ch.style.opacity = m.hmvOp;
