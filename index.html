@@ -176,7 +176,7 @@ textarea { width: 100%; font-size: 16px; }
 .btn.mini { min-height: 32px; padding: 4px 10px; font-size: 13px; }
 .btn.quiet { background: none; color: var(--muted); }
 .btn.danger { color: var(--bad); }
-.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn:disabled { opacity: .35; cursor: default; }
 .btn:disabled:hover { border-color: var(--line); }
 .seg { display: flex; flex-wrap: wrap; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
 .seg button { background: none; border: 0; border-radius: 6px; padding: 6px 10px; min-height: 34px; cursor: pointer; color: var(--muted); font-size: 14px; }
@@ -2118,7 +2118,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     if (st) {
       if (st._hmBase) { st.markers = st._hmBase; st._hmBase = null; } /* the Vertical heat map replaced the idle preview for the last draw: put it back first */
       st.markers = (st.markers || []).filter(function (m) { return !m.autoRoot && !m.hmBg; });
-      if (['horizontal', 'vertical', 'sets'].indexOf(cur) >= 0 && !(cfg.intervals || []).length && !st.quizContext && !st.hint && !(cur === 'sets' && cfg.sectionHeatMap)) {
+      if (['horizontal', 'vertical', 'sets'].indexOf(cur) >= 0 && !(cfg.intervals || []).length && !st.quizContext && !st.hint && !((cur === 'sets' || cur === 'vertical') && cfg.sectionHeatMap)) {
         st.markers = st.markers.filter(function (m) { return m.hmv || /correct|reveal|wrong|hint|also|ghost|hidden|question|ask/.test(m.kind || ''); });
       }
       st.markers.forEach(function (m) { delete m.qRoot; delete m.heatV; if (!m.hmv) { delete m.hmvOp; delete m.hmvGray; } });
@@ -2647,12 +2647,21 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
       if (m.hmvOp != null) {
         Array.prototype.forEach.call(inner.children, function (ch) {
           if (ch.getAttribute('class') === 'under') { ch.style.display = 'none'; return; }
-          if (ch.localName === 'text') { ch.style.opacity = m.hmvOp; /* label keeps the default icon font (dark, no outline) and fades with its icon */
+          if (ch.localName === 'text') { ch.style.opacity = Math.max(0.7, m.hmvOp); /* label keeps the default icon font (dark, no outline) and dims with its icon, but never below 70% so it stays readable */
             return;
           }
           ch.style.opacity = m.hmvOp;
           if (m.hmvGray) ch.style.filter = 'grayscale(1)';
         });
+        /* The faded icon lets the strings show through its body, but never behind its label: a small page-coloured patch sits under the label only (the body fades over it). */
+        var hmLbl = null; Array.prototype.forEach.call(inner.children, function (ch) { if (ch.localName === 'text' && !hmLbl && ch.textContent) hmLbl = ch; });
+        if (hmLbl) {
+          var hmTy = parseFloat(hmLbl.getAttribute('y')); if (isNaN(hmTy)) hmTy = 1.5;
+          var hmTw = hmLbl.textContent.length * (hmLbl.textContent.length > 2 ? 6.5 : 8) + 5;
+          var hmBody = null; Array.prototype.forEach.call(inner.children, function (ch) { if (!hmBody && /(^| )body( |$)/.test(ch.getAttribute('class') || '')) hmBody = ch; });
+          var hmPatch = el('rect', { x: (-hmTw / 2).toFixed(2), y: (hmTy - 7.5).toFixed(2), width: hmTw.toFixed(2), height: 15, rx: 3, class: 'under lblpatch' }, null);
+          if (hmBody) inner.insertBefore(hmPatch, hmBody); else inner.insertBefore(hmPatch, inner.firstChild);
+        }
       }
       if (m.hmvTitle) el('title', {}, g).textContent = m.hmvTitle;
       /* A quiz answer shown as a hint has no icon yet: a dashed circle holds the total its line arrives at. */
@@ -4307,18 +4316,18 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
     var sl = ui.slideOut(box), paused = false, pausedAt = 0;
 
     var lastPaint = [];
-    IT.drillRepaint = function () { if (q && !paused) paint.apply(null, lastPaint); else if (!q && (spec.fullMap || spec.mapAll || spec.section === 'locate') && spec.preview) app.board.set(Object.assign({ markers: [], heatQuiz: quizId, onTap: function (s, f, m) { A.unlock(); A.note(m); } }, spec.preview())); }; /* the Map button redraws a running question */
+    IT.drillRepaint = function () { if (q && !paused) paint.apply(null, lastPaint); else if ((!q || paused) && (spec.fullMap || spec.mapAll || spec.section === 'locate') && spec.preview) app.board.set(Object.assign({ markers: [], heatQuiz: quizId, onTap: function (s, f, m) { A.unlock(); A.note(m); } }, spec.preview())); }; /* the Map button redraws a running question */
     function paint(extra, link) {
       lastPaint = [extra, link];
       var qm = q.markers.concat(extra || []);
       /* Map on: the full neck stays on show during a question, same as when idle (roots bright, selected intervals shaded by heat). Map off: only the question's own icons. */
-      if ((S.settings.sectionHeatMap || spec.fullMap) && spec.preview) {
-        var pvAll = spec.preview(q.quizContext && q.quizContext.rootName), pvm = pvAll.markers || [], taken = {}, allNeck = spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap), qStr = (allNeck || spec.section === 'locate') ? null : q.strings;
+      if (S.settings.sectionHeatMap && spec.preview) {
+        var pvAll = spec.preview(q.quizContext && q.quizContext.rootName), pvm = pvAll.markers || [], taken = {}, allNeck = (spec.fullMap || spec.mapAll) && S.settings.sectionHeatMap, qStr = (allNeck || spec.section === 'locate') ? null : q.strings;
         qm.forEach(function (m) { taken[m.s + ':' + m.f] = 1; });
         qm = qm.concat(pvm.filter(function (m) { return m.f >= 0 && !taken[m.s + ':' + m.f] && (!qStr || qStr.indexOf(m.s) >= 0); }));
       }
       app.board.set({ markers: qm, onTap: tap, link: link, quizContext: !answered ? q.quizContext : null,
-        heatQuiz: quizId, heatKey: S.heatRoot(q.quizContext), strings: (spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap)) ? E.STRINGS : q.strings, range: (spec.fullMap || (spec.mapAll && S.settings.sectionHeatMap)) ? [0, S.settings.frets] : q.range, hint: ui.hint(q, !answered) });
+        heatQuiz: quizId, heatKey: S.heatRoot(q.quizContext), strings: ((spec.fullMap || spec.mapAll) && S.settings.sectionHeatMap) ? E.STRINGS : q.strings, range: ((spec.fullMap || spec.mapAll) && S.settings.sectionHeatMap) ? [0, S.settings.frets] : q.range, hint: ui.hint(q, !answered) });
     }
     function stats(noStreak) {
       var s = S.section(spec.section);
@@ -6126,7 +6135,7 @@ svg text[style*="stroke:#26303f"] { stroke-width: 1.2px !important; }
             lastAdd = { id: nid, text: 'Added "' + title + '" (' + add.min + ' min) to the end of Today.' };
             app.changed();
           }, '', noIv ? { title: 'Pick at least one interval first' } : {});
-            if (noIv) { b.disabled = true; b.style.opacity = '.45'; b.style.cursor = 'not-allowed'; }
+            if (noIv) { b.disabled = true; b.style.opacity = '.45'; b.style.cursor = 'default'; }
             return b;
           })()),
           note && h('p', { class: 'verdict good', role: 'status' }, note));
@@ -7725,7 +7734,7 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
 #panel[data-sec="heatmap"] .ivtools > .rootsbtn, #panel[data-sec="heatmap"] .ivtools > .hmbtn, #panel[data-sec="ear"] .ivtools > .hmbtn { display: none !important; }
 .btn.hmbtn { border-radius: 4px; font-weight: 700; }
 .btn.hmbtn.on { border-color: #4cc3ff; box-shadow: 0 0 0 1px #4cc3ff; color: #4cc3ff; }
-.btn.hmbtn:disabled, .btn.hmbtn.hm-wait { opacity: .45; cursor: not-allowed; }
+.btn.hmbtn:disabled, .btn.hmbtn.hm-wait { opacity: .45; cursor: default; }
 /* Quiz boxes: Reset / Clear sit directly under the Start button, together exactly as wide as it. The control rows above the interval buttons come down
    just far enough to clear them (the same amount on every box that has a Start button + Reset / Clear), and keep their place relative to each other. */
 @media (min-width: 600px) {
@@ -8912,5 +8921,11 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
   queue();
 })();
 </script>
+<style id="cursors_arrow_hand_v1">
+/* Only two mouse cursors anywhere: the arrow, and the hand on things you can click. Never the text I-beam, never not-allowed / move / crosshair. */
+*, *::before, *::after { cursor: default; }
+:where(button, a[href], summary, select, label, [role="button"], [role="tab"], [onclick], .hit, .pick, .btn, .chip, input[type="checkbox"], input[type="radio"], input[type="range"], input[type="button"]) { cursor: pointer; }
+:where(button:disabled, .btn:disabled, select:disabled, input:disabled) { cursor: default; }
+</style>
 </body>
 </html>
