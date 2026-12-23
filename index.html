@@ -4772,7 +4772,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       st.direction = (st.custom && st.customPrev ? st.customPrev.pathDir : st.pathDir) || 'up'; /* Vertical follows the header direction button */
       var shapes = shapesHelp();
       if (st.hmShape && st.reach) st.reach = 0; /* a saved state with both on */
-      if (st.hmShape) { if (!vt.from) vt.from = vt.home || 6; vt.to = []; vt.home = 0; } /* Shape sets its own target strings and needs one root string (Any is off) */
+      if (st.hmShape) { if (!vt.from) vt.from = vt.home || 6; vt.to = []; vt.home = 0; if ((st.intervals || []).length) ui.syncIv([], true); } /* Shape sets its own target strings and needs one root string (Any is off) */
       var drill = ui.Drill(app, { section: 'vertical', fullMap: true,
         preview: function (qRootName) { /* Reach: drop interval icons with no root close enough */
           var pv = allPreview(qRootName), n = st.reach;
@@ -4896,14 +4896,6 @@ body, body * { -webkit-user-select: none; user-select: none; }
               }
               return f;
             })(),
-            (function () { /* Direction: a second copy of the header's #pathdir button. Same face, same click and wheel steps, one shared setting. */
-              var h0 = document.getElementById('pathdir'), cur = st.direction, words = { up: 'Up', down: 'Down', both: 'Both' };
-              var f = ui.seg('Direction', [[cur, words[cur]]], cur, function () { h0.click(); });
-              f.classList.add('dirone'); f.title = h0.title;
-              var btn = f.querySelector('button'); btn.innerHTML = h0.innerHTML; btn.setAttribute('aria-label', 'Path direction: ' + words[cur]); btn.removeAttribute('aria-pressed'); btn.classList.toggle('pd-live', cur !== 'both');
-              f.addEventListener('wheel', function (e) { if (e.ctrlKey || !e.deltaY) return; e.preventDefault(); h0.dispatchEvent(new WheelEvent('wheel', { deltaY: e.deltaY, cancelable: true })); }, { passive: false });
-              return f;
-            })(),
             (function () { /* Reach: click or wheel steps Any, 1 to 5 frets */
               var n = st.reach || 0, go = function (d) { st.reach = (n + d + 6) % 6; if (st.reach) st.hmShape = false; /* Reach and Shape are exclusive */ app.changed(); };
               var f = ui.seg('Reach', [[n, n ? n + ' fr' : 'Any']], n, function () { go(1); });
@@ -4911,6 +4903,14 @@ body, body * { -webkit-user-select: none; user-select: none; }
               f.classList.add('reachfield'); f.title = 'Reach: how many frets away. Click or wheel to change.';
               if (!n) f.querySelector('button').classList.remove('on');
               if (st.hmShape) { f.classList.add('shape-off'); f.title = 'Off while Shape is on'; f.querySelector('button').disabled = true; }
+              return f;
+            })(),
+            (function () { /* Direction: a second copy of the header's #pathdir button. Same face, same click and wheel steps, one shared setting. */
+              var h0 = document.getElementById('pathdir'), cur = st.direction, words = { up: 'Up', down: 'Down', both: 'Both' };
+              var f = ui.seg('Direction', [[cur, words[cur]]], cur, function () { h0.click(); });
+              f.classList.add('dirone'); f.title = h0.title;
+              var btn = f.querySelector('button'); btn.innerHTML = h0.innerHTML; btn.setAttribute('aria-label', 'Path direction: ' + words[cur]); btn.removeAttribute('aria-pressed'); btn.classList.toggle('pd-live', cur !== 'both');
+              f.addEventListener('wheel', function (e) { if (e.ctrlKey || !e.deltaY) return; e.preventDefault(); h0.dispatchEvent(new WheelEvent('wheel', { deltaY: e.deltaY, cancelable: true })); }, { passive: false });
               return f;
             })(),
             (function () { /* Shape: show the Heat Map's pattern on the neck */
@@ -4931,6 +4931,11 @@ body, body * { -webkit-user-select: none; user-select: none; }
             st.direction = 'both';
           } })),
         shapes);
+      if (st.hmShape) Array.prototype.forEach.call(app.panel.querySelectorAll('.field:has(> .ivchips)'), function (f) { /* Shape on: interval buttons are greyed out and inactive */
+        var row = f.querySelector(':scope > .ivchips'), lbl = f.querySelector(':scope > .lbl'); row.title = 'Off while Shape is on';
+        row.classList.add('shape-off'); if (lbl) lbl.classList.add('shape-off');
+        Array.prototype.forEach.call(f.querySelectorAll('button:not(.hmbtn)'), function (b) { b.disabled = true; });
+      });
       drill.idle();
     }
   };
@@ -6047,10 +6052,9 @@ body, body * { -webkit-user-select: none; user-select: none; }
   /* One root string: the lowest root fret with 5 frets each side (cut off at the nut). Total: every root string in every octave. */
   function hmView(st) {
     var pc = E.parseNote(hm.key).pc, spots = {}, stats = {}, anchors = {}, lo = 0, hi = Math.min(st.frets, 15);
-    var shape = hm.rs && hm.dir === 'up', rootMidi = null, rf0 = null; /* one root string, Up: a fixed three-string shape */
+    var shape = hm.rs && hm.dir !== 'down', rootMidi = null, rf0 = null; /* one root string, Up: a fixed three-string shape */
     var DOWN = { 1: { 1: [-4, 0], 2: [-3, 5], 3: [-3, 3], 4: [2, 2] }, 2: { 2: [-3, 0], 3: [-4, 4], 4: [-3, 4], 5: [2, 2] }, 3: { 2: [-4, -4], 3: [-4, 0], 4: [-4, 5], 5: [-2, 4], 6: [3, 3] }, 4: { 3: [-5, -5], 4: [-4, 0], 5: [-4, 5], 6: [-2, 4] }, 5: { 4: [-5, -5], 5: [-4, 0], 6: [-4, 5] }, 6: { 5: [-5, -5], 6: [-4, 0] } }; /* every root string, Down: fixed shapes, as fret offsets from the root per string */
-    var BOTH = { 3: { 1: [-4, 3], 2: [-4, 4], 3: [-4, 3], 4: [-4, 5], 5: [-2, 4], 6: [3, 3] } }; /* 3rd-string root, Both: fixed shape, Up and Down combined */
-    var fixed = hm.dir === 'down' ? DOWN[hm.rs] : hm.dir === 'both' && BOTH[hm.rs];
+    var fixed = hm.rs && hm.dir !== 'up' ? DOWN[hm.rs] : null; /* Down shape, also the lower half of Both: Both = Up + Down, nothing else */
     var tone = function (id) { return ui.tone(hm.key, id); };
     (hm.rs ? [hm.rs] : E.STRINGS).forEach(function (rs) {
       var first = E.mod(pc - E.pcAt(rs, 0), 12) + (hm.up || 0); /* hm.up: draw the shape from a higher octave of the root */
@@ -6069,11 +6073,11 @@ body, body * { -webkit-user-select: none; user-select: none; }
               if (rs === 2 && s === 3 && f === rf + 4) spots[s + ':' + f] = 1; /* 2nd-string root: the same-pitch 1 on the G string */
               if ((rs === 5 || rs === 4 || rs === 3) && s === rs + 1 && f === rf + 5) spots[s + ':' + f] = 1; /* 5th / 4th / 3rd-string root: the same-pitch 1 on the next lower string */
               if (!(rs === 4 && s === 3 && d === 9) /* no 6 on the G string for a 4th-string root */ && !(rs === 3 && ((s === 3 && d === 4) || (s === 2 && d === 9))) /* 3rd-string root: no 3 on G, no 6 on B */ && s <= rs && s >= rs - 2 && d >= 0 && d <= 12 && std >= (s === rs - 2 ? -4 : -5) && std <= 4) spots[s + ':' + f] = 1;
-            } else if (fixed) {
+            }
+            if (fixed) {
               var span = fixed[s]; if (span && f - rf >= span[0] && f - rf <= span[1]) spots[s + ':' + f] = 1;
-            } else if (hm.dir === 'both' && hm.rs && !d) { /* one root string, Both: every same-pitch root on the other strings, within the 5-fret window */
-              spots[s + ':' + f] = 1;
-            } else if (d && Math.abs(d) <= 12 && (hm.dir === 'both' || (hm.dir === 'up') === (d > 0))) spots[s + ':' + f] = 1;
+            }
+            if (!shape && !fixed && d && Math.abs(d) <= 12 && (hm.dir === 'both' || (hm.dir === 'up') === (d > 0))) spots[s + ':' + f] = 1;
           }
         });
         /* Answered spots, including any further than 5 frets away in the Total view. */
@@ -6092,7 +6096,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       var tip = 'String ' + s + ', ' + (f ? 'fret ' + f : 'open') + ' \u00b7 ' + IT.scoreTip(t);
       /* Roots and octaves stay at full brightness, as on the Vertical screen. */
       if (d === 0) {
-        var uni = (shape || fixed || (hm.dir === 'both' && hm.rs)) && !anchors[k] && E.midiAt(s, f) === rootMidi, oct = !anchors[k] && !uni; /* same pitch as the root on the next string is a 1, not an 8 */
+        var uni = (shape || fixed) && !anchors[k] && E.midiAt(s, f) === rootMidi, oct = !anchors[k] && !uni; /* same pitch as the root on the next string is a 1, not an 8 */
         if (uni) t = undefined;
         if (shape && ((hm.rs === 6 && s === 3 && f === rf0 - 3) || (hm.rs === 5 && s === 2 && f === rf0 - 2) || (hm.rs === 4 && s === 1 && f === rf0 - 2)) && oct) return ui.marker(pos, tone('R'), 'root', { hmv: true, hmvOne: true, hmvTitle: tip, hmvStat: t }); /* extra root square, shown as 1 */
         return ui.marker(pos, tone(oct ? '8' : 'R'), oct ? 'root octave' : (hm.rs ? 'root picked' : 'root'), { hmv: true, hmvOne: uni, hmvTitle: tip, hmvStat: t });
@@ -7467,7 +7471,7 @@ html body #panel#panel#panel#panel .field.reachfield > .seg button { width: 46px
 </style>
 <style id="shape_off_v1">
 #panel .field.tspick.shape-off { opacity: .35; pointer-events: none; }
-.field.reachfield.shape-off, #vt-from .splitseg > .seg.shape-off { opacity: .35 !important; pointer-events: none !important; }
+.field.reachfield.shape-off, #panel .field > .ivchips.shape-off, #panel .field:has(> .ivchips) > .lbl.shape-off, #vt-from .splitseg > .seg.shape-off { opacity: .35 !important; pointer-events: none !important; }
 </style>
 <style id="vheat_v1">
 #panel[data-sec="heatmap"] .vhcard { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -9162,6 +9166,11 @@ html body #panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.vhca
 /* Boxes: no root button (the top bar keeps it); Map fills both columns under Reset and All / Clear. */
 html body #panel#panel#panel#panel .ivtools > .btn.rootsbtn { display: none !important; }
 html body #panel#panel#panel#panel .card.hasquiz .ivtools.qt-tools > .btn.hmbtn { grid-column: 1 / -1 !important; justify-self: stretch !important; width: 100% !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; border-radius: 7px !important; }
+</style>
+<style id="vt_rootrow_centre">
+/* Vertical: centre the 6th-1st strip on its own; Any hangs to its left and does not count. */
+html body #panel#panel#panel#panel #vt-from .splitseg { position: relative; width: max-content; max-width: 100%; align-self: center; margin-left: auto; margin-right: auto; }
+@media (min-width: 360px) { html body #panel#panel#panel#panel #vt-from .splitseg > .seg:first-child { position: absolute; right: calc(100% + 12px); top: 0; } }
 </style>
 </body>
 </html>
