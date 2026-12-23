@@ -3791,7 +3791,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     node.addEventListener('wheel', function (e) {
       e.preventDefault();
       var now = Date.now(); if (now - lastWheel < 90 || !e.deltaY) return; lastWheel = now;
-      var dir = e.deltaY > 0 ? 1 : -1, cur = ids.filter(function (id) { return selected.indexOf(id) >= 0; });
+      var dir = e.deltaY < 0 ? 1 : -1, cur = ids.filter(function (id) { return selected.indexOf(id) >= 0; });
       if (!cur.length || (cur.length === ids.length && !chipOpts.single)) { onchange([ids[dir > 0 ? 0 : ids.length - 1]]); return; } /* nothing on, or every interval on (stepping the whole set would change nothing): collapse to one, which the wheel then cycles through */
       var step = {}; cur.forEach(function (id) { step[id] = ids[(ids.indexOf(id) + dir + ids.length) % ids.length]; });
       if (IT.app && IT.app.board) IT.app.board.idMap = step; /* tells the neck which interval became which, so icons glide along their strings */
@@ -3924,7 +3924,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     node.addEventListener('wheel', function (e) {
       e.preventDefault();
       var now = Date.now(); if (now - (node._lw || 0) < 90 || !e.deltaY) return; node._lw = now;
-      var next = keys[(ci + (e.deltaY > 0 ? 1 : -1) + n) % n]; /* wraps past either end */
+      var next = keys[(ci + (e.deltaY < 0 ? 1 : -1) + n) % n]; /* wraps past either end */
       if (next !== undefined) onchange(next);
     }, { passive: false });
     return node;
@@ -4772,7 +4772,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       st.direction = (st.custom && st.customPrev ? st.customPrev.pathDir : st.pathDir) || 'up'; /* Vertical follows the header direction button */
       var shapes = shapesHelp();
       if (st.hmShape && st.reach) st.reach = 0; /* a saved state with both on */
-      if (st.hmShape) { vt.to = []; vt.home = 0; } /* Shape sets its own target strings */
+      if (st.hmShape) { if (!vt.from) vt.from = vt.home || 6; vt.to = []; vt.home = 0; } /* Shape sets its own target strings and needs one root string (Any is off) */
       var drill = ui.Drill(app, { section: 'vertical', fullMap: true,
         preview: function (qRootName) { /* Reach: drop interval icons with no root close enough */
           var pv = allPreview(qRootName), n = st.reach;
@@ -4884,6 +4884,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
               f.id = 'vt-from';
               var all = f.querySelector('.seg'), any = ui.h('div', { class: 'seg', role: 'group', 'aria-label': 'Any root string' }), row = ui.h('div', { class: 'splitseg' }, any);
               any.appendChild(all.firstChild); f.replaceChild(row, all); row.appendChild(all); /* two boxes: Any, then 6th to 1st */
+              if (st.hmShape) { any.classList.add('shape-off'); any.title = 'Off while Shape is on'; any.querySelector('button').disabled = true; }
               return f;
             })(),
             (function () {
@@ -4909,6 +4910,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
               f.addEventListener('wheel', function (e) { e.preventDefault(); if (!e.deltaY) return; var order = [0, 5, 4, 3, 2, 1], i = order.indexOf(n) + (e.deltaY < 0 ? 1 : -1); if (i >= 0 && i < order.length) go(order[i] - n); }, { passive: false }); /* wheel up: Any, 5, 4, 3, 2, 1; wheel down goes back; stops at both ends */
               f.classList.add('reachfield'); f.title = 'Reach: how many frets away. Click or wheel to change.';
               if (!n) f.querySelector('button').classList.remove('on');
+              if (st.hmShape) { f.classList.add('shape-off'); f.title = 'Off while Shape is on'; f.querySelector('button').disabled = true; }
               return f;
             })(),
             (function () { /* Shape: show the Heat Map's pattern on the neck */
@@ -5324,7 +5326,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
         cc.i = bi;
       } else cc.i = list.length ? Math.max(0, Math.min(list.length - 1, cc.i)) : 0; /* stops at the first and last voicing, no wrapping */
       cc.anchor = null;
-      /* Scrolling the mouse wheel anywhere over the voicing pager (Previous / Next and the label between) cycles voicings: wheel down = next, up = previous.
+      /* Scrolling the mouse wheel anywhere over the voicing pager (Previous / Next and the label between) cycles voicings: wheel up = next (further up the neck), down = previous.
          One listener on the document, so it keeps working however often the panel is redrawn under a stationary pointer. */
       cc.wheelStep = function (d) { var n = Math.max(0, Math.min(list.length - 1, cc.i + d)); if (n === cc.i) return; cc.i = n; app.refresh(); };
       if (!cc.wheelBound) {
@@ -5342,7 +5344,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
           var dy = e.deltaY || e.deltaX; if (!dy) return;
           e.preventDefault(); e.stopPropagation();
           var now = Date.now(); if (now - (cc.wheelAt || 0) < 120) return;
-          cc.wheelAt = now; cc.wheelStep(dy > 0 ? 1 : -1);
+          cc.wheelAt = now; cc.wheelStep(dy < 0 ? 1 : -1);
         }, { passive: false, capture: true });
       }
       var keepVoicing = function () { var c = list[cc.i]; cc.anchor = c ? { pos: meanF(c), inv: c.inversion } : null; };
@@ -7465,6 +7467,7 @@ html body #panel#panel#panel#panel .field.reachfield > .seg button { width: 46px
 </style>
 <style id="shape_off_v1">
 #panel .field.tspick.shape-off { opacity: .35; pointer-events: none; }
+.field.reachfield.shape-off, #vt-from .splitseg > .seg.shape-off { opacity: .35 !important; pointer-events: none !important; }
 </style>
 <style id="vheat_v1">
 #panel[data-sec="heatmap"] .vhcard { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -8037,7 +8040,7 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
   rootBtn.addEventListener('wheel', function (e) {
     e.preventDefault();
     var now = Date.now(); if (now - lastKeyWheel < 90 || !e.deltaY) return; lastKeyWheel = now;
-    stepKey(e.deltaY > 0 ? 1 : -1);
+    stepKey(e.deltaY < 0 ? 1 : -1);
   }, { passive: false });
 
   /* ---- intervals ---- */
@@ -8056,7 +8059,7 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
     b.addEventListener('wheel', function (e) {
       e.preventDefault();
       var now = Date.now(); if (now - lastWheel < 90 || !e.deltaY) return; lastWheel = now;
-      var dir = e.deltaY > 0 ? 1 : -1, cur = IDS.filter(function (id) { return activeList().indexOf(id) >= 0; });
+      var dir = e.deltaY < 0 ? 1 : -1, cur = IDS.filter(function (id) { return activeList().indexOf(id) >= 0; });
       if (!cur.length) { setIv([IDS[dir > 0 ? 0 : IDS.length - 1]]); return; }
       var step = {}; cur.forEach(function (id) { step[id] = IDS[(IDS.indexOf(id) + dir + IDS.length) % IDS.length]; });
       if (app.board) app.board.idMap = step; /* icons glide along their strings, as with the panel row */
