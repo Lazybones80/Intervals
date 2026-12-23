@@ -4705,7 +4705,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     return node;
   }
 
-  var vt = { from: 0, to: [], shapesOpen: true }; /* to: picked target strings, empty = Any */
+  var vt = { from: 0, froms: [], to: [], shapesOpen: true }; /* to: picked target strings, empty = Any */
   IT.keep('vt', vt);
   var stringOpts = [['0','Any']].concat(E.STRINGS.slice().sort(function (a, b) { return a - b; }).map(function (s) { return [String(s), ({ 6: 'E', 5: 'A', 4: 'D', 3: 'G', 2: 'B', 1: 'e' })[s] + '  ' + s]; })); /* note name left of the string number */
   /* Target string menu: looks like the other dropdowns, stays open so several strings can be ticked. "Any" clears the ticks. */
@@ -4727,14 +4727,22 @@ body, body * { -webkit-user-select: none; user-select: none; }
     var base = vt.from || vt.home; /* vt.home: the root string last used before "Any", so the group keeps its shape through it */
     if (v && base && vt.to.length) vt.to = vt.to.map(function (x) { return x + v - base; });
     if (!v && vt.from) vt.home = vt.from;
-    vt.from = v;
+    vt.from = v; vt.froms = [];
   }
+  function roots() { return vt.froms && vt.froms.length ? vt.froms : (vt.from ? [vt.from] : []); } /* ticked Root strings, empty = Any. vt.from holds it when exactly one is ticked */
   document.addEventListener('wheel', function (e) {
     if (e.ctrlKey || !e.deltaY || !e.target.closest) return;
-    var isFrom = !!e.target.closest('#vt-from'), isTo = !isFrom && !!e.target.closest('.tspick') && !!document.getElementById('vt-to') && document.getElementById('vt-to').parentNode.contains(e.target);
+    var isFrom = !!e.target.closest('#vt-from'), isTo = !isFrom && !!e.target.closest('#vt-to');
     if (!isFrom && !isTo) return;
     e.preventDefault();
     var now = Date.now(); if (now - vtWheelAt < 60) return; vtWheelAt = now;
+    if (vt.to.length && roots().length) { /* both rows ticked: scrolling Target moves targets and roots together; scrolling Root moves only the roots */
+      var by = e.deltaY > 0 ? 1 : -1, moved = roots().map(function (x) { return x + by; }), aim = vt.to.map(function (x) { return x + (isTo ? by : 0); });
+      if (moved.some(function (x) { return x < 1 || x > 6; }) || !aim.some(function (x) { return x >= 1 && x <= 6; })) return; /* stops at the edge of the neck */
+      vt.to = aim; vt.froms = moved.length > 1 ? moved : []; vt.from = moved.length === 1 ? moved[0] : 0; vt.home = 0;
+      if (IT.app) { IT.app.preset = null; IT.app.refresh(); }
+      return;
+    }
     if (isTo && (vt.to.length > 1 || vt.to.some(function (x) { return x < 1 || x > 6; }))) { /* several strings ticked: the group moves one string per notch; it stops when the root reaches string 1 or 6 (root Any: before the last target leaves) */
       var step = e.deltaY > 0 ? 1 : -1;
       if (vt.from ? (vt.from + step < 1 || vt.from + step > 6) : !vt.to.some(function (x) { return x + step >= 1 && x + step <= 6; })) return;
@@ -4766,15 +4774,48 @@ body, body * { -webkit-user-select: none; user-select: none; }
   IT.vRootString = function () { return vt.from; };
 
   sections.vertical = {
-    title: 'Vertical Training', short: 'Vertical',
+    title: 'Explore', short: 'Explore',
     mount: function (app) {
       var st = S.settings, preset = app.preset || {};
       st.direction = (st.custom && st.customPrev ? st.customPrev.pathDir : st.pathDir) || 'up'; /* Vertical follows the header direction button */
       var shapes = shapesHelp();
       if (st.hmShape && st.reach) st.reach = 0; /* a saved state with both on */
-      if (st.hmShape) { if (!vt.from) vt.from = vt.home || 6; vt.to = []; vt.home = 0; if ((st.intervals || []).length) ui.syncIv([], true); } /* Shape sets its own target strings and needs one root string (Any is off) */
+      if (st.hmShape) { if (!roots().length) vt.from = vt.home || 6; vt.to = []; vt.home = 0; if ((st.intervals || []).length) ui.syncIv([], true); } /* Shape sets its own target strings and needs one root string (Any is off) */
       var drill = ui.Drill(app, { section: 'vertical', fullMap: true,
-        preview: function (qRootName) { /* Reach: drop interval icons with no root close enough */
+        preview: function (qRootName) { /* several Root strings: the single-string view of each, merged */
+          var many = preset.kind ? [] : roots();
+          if (ex.anchor && !qRootName) return explore(one(qRootName));
+          if (many.length < 2) return explore(one(qRootName));
+          var seen = {}, out = null, rank = function (m) { return /picked/.test(m.kind) ? 2 : /^root/.test(m.kind) ? 1 : 0; };
+          try {
+            many.forEach(function (s) {
+              vt.from = s; var pv = one(qRootName);
+              if (!out) out = Object.assign({}, pv, { markers: [] });
+              (pv.markers || []).forEach(function (m) { var k = m.s + ':' + m.f, i = seen[k]; if (i == null) { seen[k] = out.markers.length; out.markers.push(m); } else if (rank(m) > rank(out.markers[i])) out.markers[i] = m; });
+            });
+          } finally { vt.from = 0; }
+          return explore(out);
+          function explore(pv) { /* tap a root: only the intervals measured from that spot; tap any other note: hear it against the root */
+            var name = qRootName || st.root, rootN = E.parseNote(name), a = ex.anchor;
+            if (a && E.pcAt(a.s, a.f) !== rootN.pc) a = ex.anchor = null;
+            if (a && !qRootName) {
+              var am = E.midiAt(a.s, a.f), mk = [ui.marker(a, ui.tone(name, 'R'), 'root question')], ivs = (st.intervals || []).filter(function (id) { return id !== 'R'; }).map(function (id) { return E.interval(id, st.tritone).id; });
+              E.positions({ strings: vt.to.length ? onNeck().slice() : E.STRINGS, fretMin: 0, fretMax: st.frets }).forEach(function (p) {
+                var id = ivs.filter(function (i) { return Math.abs(p.midi - am) === E.INTERVALS[i].semis && E.transpose(name, i, p.midi > am ? 1 : -1).pc === p.midi % 12; })[0];
+                if (id) mk.push(ui.marker(p, p.midi > am ? ui.tone(name, id) : { id: id, note: E.noteName(E.transpose(name, id, -1)) }, id === '8' ? 'root octave' : p.midi > am ? 'tone' : 'tone below'));
+              });
+              pv = { markers: mk, strings: E.STRINGS, range: [0, st.frets], before: -12 };
+            }
+            pv.onTap = function (s, f, midi) {
+              A.unlock();
+              if (midi % 12 === rootN.pc) { ex.anchor = ex.anchor && ex.anchor.s === s && ex.anchor.f === f ? null : { s: s, f: f }; A.note(midi); app.refresh(); return; }
+              var base = ex.anchor ? E.midiAt(ex.anchor.s, ex.anchor.f) : 48 + rootN.pc;
+              while (!ex.anchor && base > midi) base -= 12;
+              A.pair(base, midi);
+            };
+            return pv;
+          }
+          function one(qRootName) { /* Reach: drop interval icons with no root close enough */
           var pv = allPreview(qRootName), n = st.reach;
           if (n && pv.markers) {
             var rs = pv.markers.filter(function (m) { return m.kind.indexOf('root') >= 0 && m.kind.indexOf('octave') < 0; });
@@ -4859,6 +4900,18 @@ body, body * { -webkit-user-select: none; user-select: none; }
             });
             /* Squares follow the arrow too: Above = the root's string and the strings above it in pitch, Below = the root's string and those below. */
             if (vt.from && !preset.kind && mDirs.length === 1) mOut = mOut.filter(function (m) { return !/^root\b/.test(m.kind) || (mDirs[0] === 'up' ? m.s <= vt.from : m.s >= vt.from); });
+            /* One Root string: only that root's own hand position (4 frets each way, G-B shift allowed for). An interval with nothing inside it keeps its nearest note. */
+            if (vt.from && !preset.kind) {
+              var anchors = mRps.filter(function (r) { return r.s === vt.from; }), near = {}, has = {};
+              var info = mOut.map(function (m) {
+                var best = null;
+                anchors.forEach(function (r) { var d = E.midiAt(m.s, m.f) - E.midiAt(r.s, r.f), o = Math.abs(d - 5 * (r.s - m.s)); if (!best || o < best.o) best = { o: o, d: d }; });
+                var x = { m: m, o: best ? best.o : 0, k: best && best.d ? E.mod(best.d, 12) || 12 : 0, keep: m.s === vt.from && /^root\b/.test(m.kind) && !/octave/.test(m.kind) };
+                if (x.o <= 4) has[x.k] = 1; else if (x.k && (near[x.k] == null || x.o < near[x.k])) near[x.k] = x.o;
+                return x;
+              });
+              mOut = info.filter(function (x) { return x.keep || x.o <= 4 || (x.k && !has[x.k] && x.o === near[x.k]); }).map(function (x) { return x.m; });
+            }
             return { markers: mOut, strings: E.STRINGS, range: [0, st.frets], before: -12 };
           }
           var from = vt.from && !preset.kind ? [vt.from] : E.STRINGS, to = vt.to.length && !preset.kind ? onNeck() : E.STRINGS;
@@ -4866,10 +4919,12 @@ body, body * { -webkit-user-select: none; user-select: none; }
           pv.strings = from.concat(to.filter(function (x) { return from.indexOf(x) < 0; }));
           return pv;
           }
+          }
         },
         make: function (prev) {
-        var cfg = { section: 'vertical', relation: (!preset.kind && (!vt.to.length || (vt.from && onNeck().indexOf(vt.from) >= 0))) ? 'any' : 'different', mode: 'exact', reach: st.reach || 0,
-          rootStrings: vt.from && !preset.kind ? [vt.from] : E.STRINGS,
+        ex.anchor = null;
+        var cfg = { section: 'vertical', relation: (!preset.kind && (!vt.to.length || roots().some(function (s) { return onNeck().indexOf(s) >= 0; }))) ? 'any' : 'different', mode: 'exact', reach: st.reach || 0,
+          rootStrings: roots().length && !preset.kind ? roots().slice() : E.STRINGS,
           targetStrings: vt.to.length && !preset.kind ? onNeck().slice() : E.STRINGS };
         if (preset.intervals) cfg.intervals = preset.intervals;
         var q = ui.intervalQuestion(cfg, prev);
@@ -4879,21 +4934,27 @@ body, body * { -webkit-user-select: none; user-select: none; }
       ui.fill(app.panel, ui.card(null, drill.node),
         ui.card('Exercise',
           h('div', { class: 'row fields' },
+            (function () { /* Target string: the same button row as Root String, directly above it. Several strings can be ticked. */
+              var f = ui.seg('Target String', [[0, 'Any'], [6, '6th'], [5, '5th'], [4, '4th'], [3, '3rd'], [2, '2nd'], [1, '1st']], -1, function (v) {
+                var has = vt.to.indexOf(v) >= 0, list = !v ? [] : has ? vt.to.filter(function (x) { return x !== v; }) : vt.to.concat([v]).sort(function (x, y) { return y - x; });
+                vt.to = list.some(function (x) { return x >= 1 && x <= 6; }) ? list : []; vt.home = 0; app.preset = null; app.refresh(); });
+              f.id = 'vt-to';
+              var all = f.querySelector('.seg'), any = ui.h('div', { class: 'seg', role: 'group', 'aria-label': 'Any target string' }), row = ui.h('div', { class: 'splitseg' }, any);
+              any.appendChild(all.firstChild); f.replaceChild(row, all); row.appendChild(all);
+              Array.prototype.forEach.call(f.querySelectorAll('button'), function (btn, i) { var v = [0, 6, 5, 4, 3, 2, 1][i], on = v ? vt.to.indexOf(v) >= 0 : !vt.to.length; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); });
+              if (st.hmShape) { f.classList.add('shape-off'); f.title = 'Off while Shape is on'; Array.prototype.forEach.call(f.querySelectorAll('button'), function (btn) { btn.disabled = true; }); }
+              return f;
+            })(),
             (function () { /* Root string: the same button row as the Heat Map's Root String, with Any in place of Total */
-              var f = ui.seg('Root String', [[0, 'Any'], [6, '6th'], [5, '5th'], [4, '4th'], [3, '3rd'], [2, '2nd'], [1, '1st']], vt.from, function (v) { setFrom(v); app.preset = null; app.refresh(); });
+              var f = ui.seg('Root String', [[0, 'Any'], [6, '6th'], [5, '5th'], [4, '4th'], [3, '3rd'], [2, '2nd'], [1, '1st']], -1, function (v) {
+                var cur = roots(), list = !v ? [] : cur.indexOf(v) >= 0 ? cur.filter(function (x) { return x !== v; }) : cur.concat([v]).sort(function (x, y) { return y - x; });
+                if (st.hmShape && !list.length) return; /* Shape needs a root string */
+                vt.froms = list.length > 1 ? list : []; vt.from = list.length === 1 ? list[0] : 0; vt.home = 0; app.preset = null; app.refresh(); });
               f.id = 'vt-from';
+              Array.prototype.forEach.call(f.querySelectorAll('button'), function (btn, i) { var v = [0, 6, 5, 4, 3, 2, 1][i], on = v ? roots().indexOf(v) >= 0 : !roots().length; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); });
               var all = f.querySelector('.seg'), any = ui.h('div', { class: 'seg', role: 'group', 'aria-label': 'Any root string' }), row = ui.h('div', { class: 'splitseg' }, any);
               any.appendChild(all.firstChild); f.replaceChild(row, all); row.appendChild(all); /* two boxes: Any, then 6th to 1st */
               if (st.hmShape) { any.classList.add('shape-off'); any.title = 'Off while Shape is on'; any.querySelector('button').disabled = true; }
-              return f;
-            })(),
-            (function () {
-              var f = targetPicker(vt.to, function (list) { /* a click that leaves no visible tick clears the hidden ones too */
-                vt.to = list.some(function (x) { return x >= 1 && x <= 6; }) ? list : []; vt.home = 0; app.preset = null; app.refresh(); });
-              if (st.hmShape) { /* inactive while Shape is on */
-                f.classList.add('shape-off'); f.title = 'Off while Shape is on';
-                Array.prototype.forEach.call(f.querySelectorAll('button'), function (b) { b.disabled = true; });
-              }
               return f;
             })(),
             (function () { /* Reach: click or wheel steps Any, 1 to 5 frets */
@@ -4921,21 +4982,35 @@ body, body * { -webkit-user-select: none; user-select: none; }
               return f;
             })(),
             ui.rootPicker('Root', st.root, function (v) {
-              st.randomRoot = false; st.root = v; app.changed(); })),
-          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { if (v.filter(function (x) { return (st.intervals || []).indexOf(x) < 0; }).length === 1) { st.hmShape = false; st.reach = 0; vt.to = []; vt.home = 0; } /* switching one interval on turns Shape, Reach and Target String off */ ui.syncIv(v, true); app.changed(); }, { defaults: [], onReset: function () {
+              st.randomRoot = false; st.root = v; ex.anchor = null; app.changed(); })),
+          !preset.intervals && ui.intervalChips('Intervals', st.intervals, function (v) { if (v.filter(function (x) { return (st.intervals || []).indexOf(x) < 0; }).length === 1) { st.hmShape = false; st.reach = 0; } /* switching one interval on turns Shape and Reach off; Target String is kept */ ui.syncIv(v, true); app.changed(); }, { defaults: [], onReset: function () {
             /* The box's Reset: every control back to its start (the interval handler that runs next redraws). */
-            vt.from = 0; vt.to = []; vt.home = 0; app.preset = null;
+            vt.from = 0; vt.froms = []; vt.to = []; vt.home = 0; app.preset = null;
             st.reach = 0; st.hmShape = false; st.root = 'C'; st.randomRoot = false; st.allRoots = false;
             var dirBtn = document.getElementById('pathdir'); /* step the header button round to Up so its face stays in sync */
             for (var i = 0; i < 2 && dirBtn && !dirBtn.disabled && ((st.custom && st.customPrev ? st.customPrev.pathDir : st.pathDir) || 'up') !== 'both'; i++) dirBtn.click();
             st.direction = 'both';
           } })),
-        shapes);
+        h('div', { class: 'xside' },
+        ui.card('What you are seeing', ui.facts(st.root, ['R'].concat((st.intervals || []).filter(function (id) { return id !== 'R'; }).map(function (id) { return E.interval(id, st.tritone).id; })))),
+        shapes,
+        ui.help('How to use Explore', [
+          'Tap a root to see only the intervals measured from that spot (dashed ones are below it). Tap it again to release.',
+          'Tap any other note to hear it against the root.',
+          'Press Start quiz to practise what you have selected.'])));
       if (st.hmShape) Array.prototype.forEach.call(app.panel.querySelectorAll('.field:has(> .ivchips)'), function (f) { /* Shape on: interval buttons are greyed out and inactive */
         var row = f.querySelector(':scope > .ivchips'), lbl = f.querySelector(':scope > .lbl'); row.title = 'Off while Shape is on';
         row.classList.add('shape-off'); if (lbl) lbl.classList.add('shape-off');
         Array.prototype.forEach.call(f.querySelectorAll('button:not(.hmbtn)'), function (b) { b.disabled = true; });
       });
+      var hear = h('div', { class: 'row xtools' },
+            ui.btn('Hear selection', function () {
+              A.unlock();
+              var base = 48 + E.parseNote(st.root).pc, list = [];
+              (st.intervals || []).forEach(function (id) { if (id !== 'R') list.push(base, base + E.INTERVALS[E.interval(id, st.tritone).id].semis); });
+              A.sequence(list.length ? list : [base], 0.5);
+            }, 'primary'));
+      queueMicrotask(function () { var wrap = app.panel.querySelector('.ivallwrap'), b = hear.querySelector('button'); if (wrap && !wrap.querySelector('.xhear')) { b.classList.add('xhear', 'mini'); wrap.classList.add('xpair'); wrap.insertBefore(b, wrap.firstChild); } }); /* the key block is built after this mount */ /* Hear selection sits left of All */
       drill.idle();
     }
   };
@@ -6041,7 +6116,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     }
   };
 
-  var NINE = [['explore','Interval Explorer'],['locate','Interval Locator'],['horizontal','Horizontal Training'],['vertical','Vertical Training'],
+  var NINE = [['locate','Interval Locator'],['horizontal','Horizontal Training'],['vertical','Explore'],
     ['sets','String Set Training'],['ear','Ear Training'],['chords','Chord Construction'],['apply','Musical Application']];
   var confirmReset = false;
   /* ===== Heat Map tab: Vertical Training only ===== */
@@ -6445,17 +6520,18 @@ body, body * { -webkit-user-select: none; user-select: none; }
 (function (root) {
   'use strict';
   var IT = root.IT, E = IT.engine, S = IT.store, A = IT.audio, ui = IT.ui, h = ui.h;
-  var ORDER = ['explore','locate','vertical','horizontal','sets','chords','ear','daily','apply','heatmap','progress'];
+  var ORDER = ['vertical','horizontal','locate','sets','chords','ear','daily','apply','heatmap','progress'];
   var $ = function (id) { return document.getElementById(id); };
   var cleanups = [], lastActivity = 0, seenDay = { a: 0, c: 0 };
 
   var app = {
-    current: 'explore', preset: null, session: null, board: null, panel: null,
+    current: 'vertical', preset: null, session: null, board: null, panel: null,
     onCleanup: function (fn) { cleanups.push(fn); },
     activity: function () { lastActivity = Date.now(); },
     refresh: function () { render(false); },
     changed: function () { S.save(); applyColors(); labelButtons(); render(false); if (!$('sheet').hidden) settings(); },
     go: function (id, preset) {
+      if (id === 'explore') id = 'vertical'; /* the old Explore page is now part of this one */
       app.current = id; app.preset = preset || null;
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
       render(true);
@@ -7346,7 +7422,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     if (e.defaultPrevented || e.ctrlKey || !e.deltaY || !e.target.closest) return; /* leave pinch / Ctrl zoom alone, and controls that already handled the wheel */
     var sel = e.target.closest('select, label.field');
     if (sel && sel.tagName !== 'SELECT') sel = sel.querySelector('select');
-    if (e.target.closest('#vt-from')) return; /* Root string has its own wheel handling, running 6 down to 1 */
+    if (e.target.closest('#vt-from, #vt-to')) return; /* Root string has its own wheel handling, running 6 down to 1 */
     var group = !sel && e.target.closest('.seg, .subnav, #nav, #lblcycle');
     if (!sel && !group) return;
     e.preventDefault();
@@ -7466,12 +7542,12 @@ body, body * { -webkit-user-select: none; user-select: none; }
 html body #panel#panel#panel#panel .field.reachfield > .seg button { width: 46px !important; min-width: 0 !important; padding-left: 0 !important; padding-right: 0 !important; white-space: nowrap; }
 @media (max-width: 1500px) {
   html body #panel#panel#panel#panel .card .row.fields:has(> .shapefield) { column-gap: 5px !important; }
-  html body #panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from .seg button { padding-left: 6px !important; padding-right: 6px !important; min-width: 0 !important; }
+  html body #panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-from, #vt-to) .seg button { padding-left: 6px !important; padding-right: 6px !important; min-width: 0 !important; }
 }
 </style>
 <style id="shape_off_v1">
 #panel .field.tspick.shape-off { opacity: .35; pointer-events: none; }
-.field.reachfield.shape-off, #panel .field > .ivchips.shape-off, #panel .field:has(> .ivchips) > .lbl.shape-off, #vt-from .splitseg > .seg.shape-off { opacity: .35 !important; pointer-events: none !important; }
+.field.reachfield.shape-off, #panel .field > .ivchips.shape-off, #panel .field:has(> .ivchips) > .lbl.shape-off, :is(#vt-from, #vt-to) .splitseg > .seg.shape-off { opacity: .35 !important; pointer-events: none !important; }
 </style>
 <style id="vheat_v1">
 #panel[data-sec="heatmap"] .vhcard { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -9038,9 +9114,9 @@ html body #panel#panel#panel#panel .field.dirone > .seg button.pd-live { box-sha
 </style>
 <style id="vertical_equal_height_v1">
 /* Vertical: Root string, Direction and Reach are the same height, with tops, bottoms and labels level. */
-html body #panel#panel#panel#panel .card :is(.field.dirone, .field.reachfield, .field#vt-from) { display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: center !important; align-self: flex-start !important; gap: 4px !important; margin-top: 0 !important; margin-bottom: 0 !important; translate: none !important; transform: none !important; }
-html body #panel#panel#panel#panel .card :is(.field.dirone, .field.reachfield, .field#vt-from) > .lbl { height: 18px !important; line-height: 18px !important; margin: 0 !important; }
-html body #panel#panel#panel#panel .field#vt-from .seg, html body #panel#panel#panel#panel .field.dirone > .seg button, html body #panel#panel#panel#panel .field.reachfield > .seg { box-sizing: border-box !important; height: 42px !important; min-height: 42px !important; max-height: 42px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel .card :is(.field.dirone, .field.reachfield, .field:is(#vt-from, #vt-to)) { display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: center !important; align-self: flex-start !important; gap: 4px !important; margin-top: 0 !important; margin-bottom: 0 !important; translate: none !important; transform: none !important; }
+html body #panel#panel#panel#panel .card :is(.field.dirone, .field.reachfield, .field:is(#vt-from, #vt-to)) > .lbl { height: 18px !important; line-height: 18px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel .field:is(#vt-from, #vt-to) .seg, html body #panel#panel#panel#panel .field.dirone > .seg button, html body #panel#panel#panel#panel .field.reachfield > .seg { box-sizing: border-box !important; height: 42px !important; min-height: 42px !important; max-height: 42px !important; margin: 0 !important; }
 html body #panel#panel#panel#panel .field.dirone > .seg { height: 42px !important; margin: 0 !important; }
 html body #panel#panel#panel#panel .field.reachfield > .seg button { height: 100% !important; min-height: 0 !important; margin: 0 !important; }
 </style>
@@ -9159,8 +9235,8 @@ html body #panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.vhca
 </script>
 <style id="any_split_v1">
 /* Root String: Any sits in its own box, the same height and style as the 6th to 1st box beside it. */
-#vt-from .splitseg { display: flex; gap: 18px; }
-#vt-from .splitseg > .seg { flex-wrap: nowrap; }
+:is(#vt-from, #vt-to) .splitseg { display: flex; gap: 18px; }
+:is(#vt-from, #vt-to) .splitseg > .seg { flex-wrap: nowrap; }
 </style>
 <style id="box_map_wide_v1">
 /* Boxes: no root button (the top bar keeps it); Map fills both columns under Reset and All / Clear. */
@@ -9169,8 +9245,120 @@ html body #panel#panel#panel#panel .card.hasquiz .ivtools.qt-tools > .btn.hmbtn 
 </style>
 <style id="vt_rootrow_centre">
 /* Vertical: centre the 6th-1st strip on its own; Any hangs to its left and does not count. */
-html body #panel#panel#panel#panel #vt-from .splitseg { position: relative; width: max-content; max-width: 100%; align-self: center; margin-left: auto; margin-right: auto; }
-@media (min-width: 360px) { html body #panel#panel#panel#panel #vt-from .splitseg > .seg:first-child { position: absolute; right: calc(100% + 12px); top: 0; } }
+html body #panel#panel#panel#panel :is(#vt-from, #vt-to) .splitseg { position: relative; width: max-content; max-width: 100%; align-self: center; margin-left: auto; margin-right: auto; }
+@media (min-width: 360px) { html body #panel#panel#panel#panel :is(#vt-from, #vt-to) .splitseg > .seg:first-child { position: absolute; right: calc(100% + 12px); top: 0; } }
+</style>
+<style id="vt_target_row">
+html body #panel#panel#panel#panel .card .row.fields > :is(#vt-to, #vt-from) { flex: 0 0 100%; }
+#panel .field#vt-to.shape-off { opacity: .35; pointer-events: none; }
+</style>
+<style id="explore_tools">
+#panel .card .row.xtools { justify-content: center; align-items: flex-end; gap: 12px; margin-top: 12px; }
+</style>
+<style id="explore_side">
+#panel .xside { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; }
+#panel .xside > section.card { overflow-x: auto; }
+@media (min-width: 901px) { html body #panel#panel#panel#panel[data-sec="vertical"] > .xside { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-self: start; width: 100%; max-width: 640px; } }
+#panel .keyiv > .row.xtools { grid-column: 1 / -1; justify-content: center; margin-top: 52px; }
+</style>
+<style id="explore_side_stack">
+/* Shape, Direction, Reach: a stack right of the string rows, names to the right. The row keeps its old height so the box stays the same size. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { position: relative; height: 213px !important; align-content: center !important; row-gap: 7px !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield)::before { display: none !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) { position: absolute !important; left: calc(50% + 147px); flex-direction: row !important; align-items: center !important; gap: 10px !important; width: auto !important; height: 34px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .seg { order: 1; height: 34px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .seg button { width: 46px !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .lbl { order: 2; text-align: left; white-space: nowrap; height: 18px !important; line-height: 18px !important; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield { top: 61px; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone { top: 100.5px; }
+html body #panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { top: 140px; }
+html body #panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .seg { box-sizing: border-box !important; width: 48px !important; min-width: 48px !important; height: 34px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
+html body #panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .seg button { box-sizing: border-box !important; width: 100% !important; height: 100% !important; padding: 0 !important; border-radius: inherit; }
+html body #panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield) > .seg button svg { height: 20px; width: auto; }
+}
+</style>
+<style id="explore_hear_pair">
+html body #panel#panel#panel#panel#panel .ivallwrap.xpair { display: flex !important; justify-content: center !important; align-items: center !important; gap: 12px !important; left: 0 !important; right: 0 !important; width: auto !important; translate: none !important; transform: none !important; }
+html body #panel#panel#panel#panel#panel .ivallwrap.xpair > .btn { box-sizing: border-box !important; width: 124px !important; height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important; position: static !important; translate: none !important; font-size: 13px !important; }
+@media (min-width: 600px) { html body #panel#panel#panel#panel#panel[data-sec="vertical"] > section.card.hasquiz { height: 540px !important; min-height: 0 !important; }
+html body #panel#panel#panel#panel#panel[data-sec="vertical"] > section.card.hasquiz:has(.qslide.open) { height: 668px !important; } }
+</style>
+<style id="explore_left_stack">
+/* Explore: Shape, Direction, Reach left of the string rows, names outside; all rows moved up. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { height: auto !important; margin-top: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; align-content: flex-start !important; }
+html body #panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) { left: auto !important; right: calc(50% + 206px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] .ivallwrap.xpair { translate: 0 15px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .lbl { order: 0 !important; text-align: right !important; }
+}
+</style>
+<style id="explore_stack_like_any">
+/* Explore: the stack matches the Any buttons (box, face, lit state), evenly spaced from the Target row down. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) { height: 34px !important; margin: 0 !important; translate: none !important; transform: none !important; right: calc(50% + 206px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield.shapefield.shapefield { top: 21.7px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone.dirone.dirone { top: 60.7px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield.reachfield:not(.shapefield) { top: 99.8px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg { box-sizing: border-box !important; display: flex !important; width: 52px !important; min-width: 52px !important; height: 34px !important; min-height: 34px !important; padding: 2px !important; border: 1px solid rgb(46,58,81) !important; border-radius: 8px !important; background: rgb(36,46,65) !important; box-shadow: none !important; translate: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button { box-sizing: border-box !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: rgb(163,184,204) !important; font-size: 14px !important; translate: none !important; transform: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button:is(.on, .pd-live):is(.on, .pd-live) { background: rgb(46,58,81) !important; box-shadow: inset 0 -2px 0 rgb(67,139,255) !important; color: rgb(239,246,255) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button.on:not(.pd-live):is([aria-label*="Both"]) { background: transparent !important; box-shadow: none !important; }
+}
+</style>
+<style id="hm_dir_right">
+/* Heat Map: Direction sits right of the Root String strip (rows stay put); shorter boxes. */
+@media (min-width: 960px) and (min-height: 560px) {
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.vhcard > .field:first-of-type { translate: 218px 0 !important; margin-bottom: -80.5px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] { grid-template-rows: 345px 342px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card:is(.vhcard, .ivcard:nth-of-type(2)) { height: 345px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card:is(.hmboard, .ivcard:nth-of-type(3)) { height: 342px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.hmboard { display: flex !important; flex-direction: column !important; }
+html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.hmboard > .hmneck { margin: auto 0 !important; flex: 0 1 auto !important; }
+}
+</style>
+<style id="explore_rows_like_dir">
+/* Explore: Any and 6th-1st boxes are the same height as the Direction button; Root row ends where it did. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) .splitseg > .seg.seg { box-sizing: border-box !important; height: 34px !important; min-height: 34px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) .splitseg > .seg.seg > button { box-sizing: border-box !important; height: 100% !important; min-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { margin-top: 15.8px !important; }
+}
+</style>
+<style id="explore_data_match">
+/* Explore: the data box is always the same size as the Explore box beside it. */
+@media (min-width: 901px) {
+html body #panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside { max-width: 760px !important; }
+html body #panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside > section.card:first-child { box-sizing: border-box !important; display: block !important; width: 100% !important; height: 540px !important; min-height: 540px !important; flex: 0 0 auto !important; overflow: auto !important; }
+html body #panel#panel#panel#panel#panel#panel[data-sec="vertical"]:has(> section.card.hasquiz .qslide.open) > .xside > section.card:first-child { height: 668px !important; min-height: 668px !important; }
+}
+</style>
+<style id="explore_rows_centre_group">
+/* Explore: centre Any + 6th-1st together; the Shape / Direction / Reach stack stays put. */
+@media (min-width: 600px) { html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) { translate: 32.3px 0 !important; } }
+</style>
+<style id="explore_data_cols">
+/* "What you are seeing": columns sized so no text is clipped or runs into the next one. */
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap { container-type: inline-size; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 { font-size: min(13px, 2.15cqw) !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 :is(th, td) { font-size: inherit !important; padding-left: 4px !important; padding-right: 2px !important; white-space: nowrap; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(1) { width: 8% !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(2) { width: 27% !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(3) { width: 13.5% !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(4) { width: 7.5% !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(5) { width: 9.5% !important; }
+html body #panel#panel#panel#panel .xside > section.card > .tablewrap > table.facts.f6 th:nth-child(6) { width: 34.5% !important; }
+</style>
+<style id="explore_stack_fit">
+/* Explore: in a narrow box the stack stops at the left edge and the string rows make room, so no name is cut off. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) { right: min(calc(50% + 206px), calc(100% - 114px)) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) { translate: calc(32.3px + max(0px, 287px - 50%)) 0 !important; }
+}
+</style>
+<style id="explore_row_labels_centre">
+/* Explore: the two string-row names stay on the box's centre line. */
+@media (min-width: 600px) { html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) > .lbl { position: relative !important; left: calc(-32.3px - max(0px, 287px - 50%)) !important; } }
 </style>
 </body>
 </html>
