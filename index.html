@@ -1014,6 +1014,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     <span id="reachslot"></span>
     <span class="hsep" aria-hidden="true"></span>
     <button type="button" class="btn" id="fullneck" aria-pressed="false" title="Show the full 23-fret neck">23 fr</button>
+    <button type="button" class="btn" id="strfret" aria-pressed="false" title="Counters show strings (s) and frets (f) instead of semitones">s·f</button>
     <div class="hright">
       <button type="button" class="btn" id="resetapp" title="Reset the view to C major with every button off (progress is kept)">Reset</button>
       <button type="button" class="btn" id="daily">Daily</button>
@@ -2117,9 +2118,13 @@ body, body * { -webkit-user-select: none; user-select: none; }
       var pos = 0, neg = 0;
       shown.forEach(function (m) { var fr = slideFrom[keyOf(m)]; if (!fr || m.f < 0 || m.f > frets) return; var dd = x(m.f) - fr.px; if (dd > 1) pos++; else if (dd < -1) neg++; });
       if (pos + neg >= 2 && Math.max(pos, neg) >= 0.7 * (pos + neg)) motion = pos > neg ? 1 : -1;
-      if (motion) shown.forEach(function (m) { if (m.f > frets || m.f < 0) delete slideFrom[keyOf(m)]; }); /* heading off the neck: gone at once (it sits hidden under the cover) */
+      
     })();
     var entering = {};
+    /* Spots taken before and after this draw: an icon that only changes its label or shape never slides. */
+    var oldSpots = {}, newSpots = {};
+    Object.keys(oldNodes).forEach(function (k) { var q = k.split('|'); oldSpots[q[0] + ':' + q[1]] = 1; });
+    shown.forEach(function (m) { newSpots[m.s + ':' + m.f] = 1; });
     /* How far the pattern shifted: a new icon slides in only if, that far back, it would have been past the nut or the last fret. Everything else just appears. */
     var shiftBy = 0;
     if (motion) { var gone = shown.map(function (m) { var fr = slideFrom[keyOf(m)]; return fr ? (x(m.f) - fr.px) * motion : 0; }).filter(function (d) { return d > 1; }).sort(function (a, b) { return a - b; }); shiftBy = gone[gone.length >> 1] || 0; }
@@ -2129,11 +2134,9 @@ body, body * { -webkit-user-select: none; user-select: none; }
         var k = keyOf(m);
         if (slideFrom[k] || (typeof usedNew !== 'undefined' && usedNew[ni])) return;
         if (m.kind.indexOf('ghost') >= 0 || m.kind.indexOf('hidden') >= 0 || m.kind.indexOf('wrong') >= 0) return;
-        if (m.f < 0 || m.f > frets || isRoot(m)) return; /* squares never fly in from the sides */
-        if (!motion) return;
-        var back = x(m.f) - motion * shiftBy;
-        if (motion > 0 ? back > x(0) + 1 : back < x(frets) - 1) return;
-        var fromRight = motion < 0;
+        if (m.f < 0 || m.f > frets || /correct|ask/.test(m.kind) || !Object.keys(oldSpots).length) return;
+        if (oldSpots[m.s + ':' + m.f]) return; /* something already stands here: it changes in place */
+        var fromRight = motion ? motion < 0 : m.f > frets / 2;
         slideFrom[k] = { px: fromRight ? edgeR : (m.f === 0 ? x(0) - cw * .6 : edgeL), py: y(m.s) };
         entering[k] = { clip: m.f !== 0, clipR: clipR };
       });
@@ -2141,10 +2144,10 @@ body, body * { -webkit-user-select: none; user-select: none; }
     /* Icons that leave the board (not matched to any new icon) slide off along their string to the nearest side edge instead of vanishing, clipped at the neck's edge. */
     if (!reduce && !still && window.requestAnimationFrame) { /* icons leaving the neck slide off it; during a key shift they keep going the way the pattern travels */
       var xClipN = nut + 2, xClipR = nut + cw * frets + 6, xEdgeL = xClipN - cr - 3, xEdgeR = xClipR + cr + 3;
-      if (motion) prevAll.forEach(function (o, oi) { /* only a key shift slides icons off */
+      if (typeof prevAll !== 'undefined' && prevAll) prevAll.forEach(function (o, oi) {
         var k = keyOf(o), html = oldNodes[k];
         if (!html || newKeys[k] || (typeof usedOld !== 'undefined' && usedOld[oi])) return;
-        if (o.kind.indexOf('ghost') >= 0 || o.kind.indexOf('hidden') >= 0 || o.kind.indexOf('wrong') >= 0 || o.f < 0 || o.f > frets || isRoot(o)) return; /* squares never fly off the sides */
+        if (o.kind.indexOf('ghost') >= 0 || o.kind.indexOf('hidden') >= 0 || o.kind.indexOf('wrong') >= 0 || o.f < 0 || o.f > frets || newSpots[o.s + ':' + o.f]) return;
         var start = posOf(o), toRight = motion ? motion > 0 : o.f > frets / 2, tx = toRight ? xEdgeR : (o.f === 0 ? x(0) - cw * .6 : xEdgeL);
         var gx = el('g', { class: 'mk-exit', style: 'pointer-events:none', transform: 'translate(' + start.px + ' ' + start.py + ')' }, svg), wrap = el('g', {}, gx);
         wrap.innerHTML = html;
@@ -2373,11 +2376,11 @@ body, body * { -webkit-user-select: none; user-select: none; }
       else if (fadeIn[mkey] && g.animate) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SLIDE_MS, easing: 'ease-out' });
       var color = m.color || '';
       /* Opaque backing, so strings never show through a faded marker. */
-      if (m.qRoot || m.kind.indexOf('picked') >= 0) el('rect', { x: -r - 3, y: -r - 2.75, width: 2 * r + 6, height: 2 * r + 5.5, rx: 5.5, class: 'qroot-ring' }, inner); /* filled with the page colour, so no string or fret shows between the outline and the square */
-      if (m.kind.indexOf('root') >= 0) el('rect', { x: -r - 1.75, y: -r - 1.5, width: 2 * r + 3.5, height: 2 * r + 3 /* centred on the string */, rx: 4.5, class: 'under' }, inner);
+      if (m.qRoot || m.kind.indexOf('picked') >= 0) el('rect', { x: -r - 2.25, y: -r - 2, width: 2 * r + 4.5, height: 2 * r + 4, rx: 5.5, class: 'qroot-ring' }, inner); /* filled with the page colour, so no string or fret shows between the outline and the square */
+      if (m.kind.indexOf('root') >= 0) el('rect', { x: -r - 1, y: -r - 0.75, width: 2 * r + 2, height: 2 * r + 1.5 /* centred on the string */, rx: 4.5, class: 'under' }, inner);
       else el('circle', { r: cr + 0.75, class: 'under' }, inner);
       if (m.kind.indexOf('root') >= 0) {
-        var bodyEl = el('rect', { x: -r - 1, y: -r - 0.75, width: 2 * r + 2, height: 2 * r + 1.5 /* centred on the string */, rx: 4, class: 'body' }, inner);
+        var bodyEl = el('rect', { x: -r - 0.25, y: -r, width: 2 * r + 0.5, height: 2 * r /* 1.5px smaller, centred on the string */, rx: 4, class: 'body' }, inner);
         bodyEl.style.fill = color ? window.neckCol(color).fill : cfg.colors.R;
       } else {
         var bodyEl = el('circle', { r: cr, class: 'body' }, inner);
@@ -2528,7 +2531,8 @@ body, body * { -webkit-user-select: none; user-select: none; }
             ct.setAttribute('x', String(Math.max(nxr, nxMin))); ct.style.textAnchor = 'end'; ct.setAttribute('data-anchor', 'end');
           }
           ct.appendChild(numNode); /* identical counts show once, with no xN tag */
-          if (mc.dim) ct.style.opacity = '0.4'; /* counter of an octave-shifted route */
+          if (m.f < 0) ct.style.display = 'none'; /* its icon is off the neck: only the dashed line shows */
+          if (mc.dim) { ct.style.opacity = '0.4'; ct.setAttribute('data-dim', ''); } /* counter of an octave-shifted route */
           /* + or minus on the side of the number facing away from the icon, so the digits stay where they were. */
           if (mc.sign === '\u2212' || mc.sign === '+') { /* every fret-shift counter carries its explicit + or - (also on a target that is itself a root) */ /* + on horizontal-line counters right of the root / corner line, - on those left of it; vertical-line counters carry neither */ /* no + on any counter, only the minus */ /* octave (P8) icons carry the sign too */
             var sg = el('tspan', { style: (mc.sign === '\u2212' || mc.sign === '+') ? 'font-size:' + (mc.sign === '+' ? 9.5 : 10.5) + 'px;font-weight:800' /* the plus is 1px smaller than the minus; minus: a little thicker and a little narrower than the plain 8px glyph */ : 'font-size:8px' }); sg.textContent = mc.sign;
@@ -2548,7 +2552,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
               var oc = IT.__vCtx || (IT.__vCtx = document.createElement('canvas').getContext('2d')), ofam = getComputedStyle(document.body).getPropertyValue('--body').trim() || getComputedStyle(document.body).fontFamily || 'sans-serif';
               oc.font = '600 9.5px ' + ofam; var odm = oc.measureText(mc.txt);
               oc.font = '800 ' + (mc.sign === '+' ? 9.5 : 10.5) + 'px ' + ofam; var osm = oc.measureText(mc.sign), osk = mc.sign === '\u2212' && osm.width ? 5 / osm.width : 1;
-              sg.setAttribute('dx', '0'); nn.setAttribute('dx', String(2.75 - (mc.sign === '+' ? 0.75 : 0) - (osm.width - osm.actualBoundingBoxRight) * osk + odm.actualBoundingBoxLeft));
+              sg.setAttribute('dx', '0'); nn.setAttribute('dx', String(1.14 /* the same ink gap as every other counter */ - (osm.width - osm.actualBoundingBoxRight) * osk + odm.actualBoundingBoxLeft));
               ct.style.textAnchor = 'end'; ct.setAttribute('x', String(nut - 6 - x(0) + odm.width - odm.actualBoundingBoxRight - (mc.sign === '\u2212' ? 1 : 0))); /* every minus counter left of the nut sits 1px further left, all by the same amount */
             }
           }
@@ -3084,7 +3088,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
         return lv ? { x: lv.x, y: lv.y } : { x: X(p.f), y: Y(p.s) };
       };
       links.forEach(function (L) {
-        L.rp = P(L.r); L.tp = P(L.t); L.skip = false;
+        L.rp = P(L.r); L.tp = P(L.t); L.skip = false; if (g.fb) g.fb._sfLinks = links;
         L.freeA = L.freeB = false; L.pinV = false;
         /* A link that was not on the board in the last draw (or whose icon fades in) fades in with the slide; unchanged links stay solid. */
         var lk = L.r.s + ':' + L.r.f + '>' + L.t.s + ':' + L.t.f;
@@ -3147,9 +3151,10 @@ body, body * { -webkit-user-select: none; user-select: none; }
         var capLo = Math.max(0, X(-1)), capHi = g.nut + g.cw * g.frets, wasVert = Math.abs(p1[0] - p2[0]) < 0.1;
         /* Nothing is drawn left of the string name unless an icon sits on that string's name spot. */
         if (!ms.some(function (m) { return m.f < 0 && m.kind.indexOf('ghost') < 0 && !wasVert && Math.abs(Y(m.s) - p1[1]) < 1; })) capLo = X(0);
+        if (L.off && (L.t.f < 0 || L.r.f < 0)) capLo = 0; /* off the nut end: run to the picture's left edge */
         if (wasVert) { if (p1[0] < capLo - 0.5 || p1[0] > capHi + 0.5) continue; }
         else {
-          var capHiH = L.off ? Math.max(capHi, g.edge || capHi) : capHi; /* a line to a spot past the last fret runs on to the edge of the picture */
+          var capHiH = L.off ? capHi + 22 : capHi; /* a line to a spot past the last fret shows just two dashes beyond it */
           p1 = [Math.max(capLo, Math.min(capHiH, p1[0])), p1[1]]; p2 = [Math.max(capLo, Math.min(capHiH, p2[0])), p2[1]];
           if (Math.abs(p1[0] - p2[0]) < 0.1) continue;
         }
@@ -3309,7 +3314,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       Object.keys(isDotAt).forEach(function (k) { var kp = k.split(':'); test(+kp[0], +kp[1]); });
       return best;
     };
-    var cleanNum = function (px, py, txt, anchor, parent, Lk, down) {
+    var cleanNum = function (px, py, txt, anchor, parent, Lk, down, sfn) {
       /* No line counter beside an interval icon that already carries the same number. */
       if (Object.keys(isDotAt).some(function (k) { var kp = k.split(':'); return semisAt[k] === String(txt) && Math.abs(px - X(+kp[1])) < g.cr + 22 && Math.abs(py - g.y(+kp[0])) < g.cr + 14; })) return el('text', {});
       /* A number standing next to a string takes that string's two shared rows (the ones used by the numbers inside the icons and beside them). A number hanging well away from any string (beside a circle's far side) keeps its own place. */
@@ -3324,8 +3329,8 @@ body, body * { -webkit-user-select: none; user-select: none; }
         /* counters: 2px bigger (was 9.5), regular weight, body font, dark halo for legibility (matches the icon-attached counters) */
         style: 'text-anchor:' + (anchor || 'middle') + ';font-size:9.5px;font-weight:600;font-family:var(--body);stroke:#26303f;stroke-width:1.8px;stroke-linejoin:round;paint-order:stroke;text-rendering:geometricPrecision'
       }, parent || layer);
-      if (Lk && Lk.dim) t.style.opacity = '0.4'; /* octave-shifted route: dimmed number */
-      t.textContent = txt; numRec.push(t);
+      if (Lk && Lk.dim) { t.style.opacity = '0.4'; t.setAttribute('data-dim', ''); } /* octave-shifted route: dimmed number */
+      t.textContent = txt; numRec.push(t); if (sfn !== undefined) t.setAttribute('data-sf', sfn);
       if (false) { /* minus removed permanently: no vertical-line counter shows a sign. (was: a count that runs down from 12 carries a minus on the left of its number; the number stays exactly where it was */
         var dm = el('tspan', { style: 'text-anchor:end;font-size:10.5px;font-weight:800' }, t); dm.textContent = '\u2212'; dm.setAttribute('textLength', '5'); dm.setAttribute('lengthAdjust', 'spacingAndGlyphs'); /* minus squeezed narrower; height (thickness) unchanged */
         var dw = ink(txt).w;
@@ -3432,10 +3437,10 @@ body, body * { -webkit-user-select: none; user-select: none; }
             if (underDot) {
               /* A circle in the corner: the count stays on the same row as every other horizontal-line counter and sits just outside the circle, on the side its leg runs (r + 5 from the centre, like an icon's own counters). */
               var cm2 = ink(cStr); /* the slot beside the circle carries the circle's own count (the corner's number), the same one its straight link shows, so the 10 of a b7 sits where the 8 used to be */
-              cleanNum(cornerR ? cx + g.cr + 5 + cm2.l : cx - (g.cr + 5) + cm2.w - cm2.r, vY, cStr, cornerR ? 'start' : 'end', L.isNew ? numsNew : layer, L, !upCross);
+              cleanNum(cornerR ? cx + g.cr + 5 + cm2.l : cx - (g.cr + 5) + cm2.w - cm2.r, vY, cStr, cornerR ? 'start' : 'end', L.isNew ? numsNew : layer, L, !upCross, Math.abs(t.s - rs));
             } else
             /* The corner slot reads the semitones at the turn itself; the target's count stays on its icon. */
-            cleanNum(alignX(cStr, cx, cornerR, !upCross, rootW, -1), vY, cStr, beside1(cStr) ? 'middle' : (cornerR ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !upCross);
+            cleanNum(alignX(cStr, cx, cornerR, !upCross, rootW, -1), vY, cStr, beside1(cStr) ? 'middle' : (cornerR ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !upCross, Math.abs(t.s - rs));
             var cm = ink(cStr), rootY = g.y(rs);
             var rgap = CORNER_V; /* a number beside the root square has one fixed height, whether or not another number sits next to it */
             ny = upCross ? rootY - (g.r + 1) - rgap + LINE_HALF - cm.desc : rootY + (g.r + 1) + rgap - LINE_HALF + cm.asc;
@@ -3468,7 +3473,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
             if (!goRight && rf !== 0) nx = Math.max(nx, g.nut + 9 + cStr.length * 4.7);
           }
           if (mv && cStr === cornerStr0) dupBeside = true; /* the corner's number is already written at the corner: never a second copy higher up the same line */
-          var numEl = dupBeside ? null : cleanNum(nx, ny, cStr, beside1(cStr) ? 'middle' : ((besideRootCase ? goRight : cornerR) ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !upCross);
+          var numEl = dupBeside ? null : cleanNum(nx, ny, cStr, beside1(cStr) ? 'middle' : ((besideRootCase ? goRight : cornerR) ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !upCross, besideRootCase ? 1 : Math.abs(t.s - rs));
           /* Crossed the G-B strings: no arrow, the number itself is coloured (blue going up, red going down). */
           /* counters stay white for now (no blue or red) */
         }
@@ -3533,7 +3538,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
           if (!aRight && rt.f !== 0) anx = Math.max(anx, g.nut + 9 + aTxt.length * 4.7);
           var any = aUp ? g.y(rt.s - 1) + 13.3 * ((2 * g.r + 2) / 32) - ink('12', 700).desc : g.y(rt.s + 1) - ROW_G_UP - am.desc; /* one string out: hangs from the neighbouring string, level with the corner numbers */
           if (dist === 2) { var aTy = g.y(ds); any = aUp ? aTy + (g.r + 1) + CORNER_V - LINE_HALF + am.asc : aTy - (g.r + 1) - CORNER_V + LINE_HALF - am.desc; } /* two strings out: the count belongs to the interval, just below (or above) its icon beside the line, not by the root */
-          cleanNum(anx, any, aTxt, beside1(aTxt) ? 'middle' : (aRight ? 'start' : 'end'), ref.isNew ? numsNew : layer, ref, !aUp);
+          cleanNum(anx, any, aTxt, beside1(aTxt) ? 'middle' : (aRight ? 'start' : 'end'), ref.isNew ? numsNew : layer, ref, !aUp, dist);
         });
       }); });
     });
@@ -3552,8 +3557,8 @@ body, body * { -webkit-user-select: none; user-select: none; }
       if (!right) wnx = Math.max(wnx, g.nut + 9 + wTxt.length * 4.7);
       var wdup = numRec.some(function (e) { return e.textContent === wTxt && Math.abs(parseFloat(e.getAttribute('x')) - (wnx + 1)) < 2.5 && Math.abs(parseFloat(e.getAttribute('y')) - wny) < 2.5; });
       if (wdup) return;
-      var wt = cleanNum(wnx, wny, wTxt, beside1(wTxt) ? 'middle' : (right ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !up);
-      wt.style.opacity = '0.45'; wt.setAttribute('data-wrap', '1'); /* grey */
+      var wt = cleanNum(wnx, wny, wTxt, beside1(wTxt) ? 'middle' : (right ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !up, Math.abs(k - L.r.s));
+      wt.style.opacity = '0.45'; wt.setAttribute('data-wrap', '1'); wt.setAttribute('data-dim', ''); /* grey */
     };
     /* A bent path's vertical dashed line (root to corner) shows its running count at every string it crosses, on the side of the line its interval is on (the side its leg runs).
        Nothing is added where the same number already stands, where an icon sits on the line, or left of the nut. */
@@ -3578,7 +3583,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
         if (!toRight) nx = Math.max(nx, g.nut + 9 + txt.length * 4.7);
         var dup = numRec.some(function (e) { return e.textContent === txt && Math.abs(parseFloat(e.getAttribute('x')) - (nx + 1)) < 2.5 && Math.abs(parseFloat(e.getAttribute('y')) - ny) < 2.5; });
         if (dup) continue;
-        cleanNum(nx, ny, txt, beside1(txt) ? 'middle' : (toRight ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !belowE);
+        cleanNum(nx, ny, txt, beside1(txt) ? 'middle' : (toRight ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !belowE, Math.abs(k2 - rs));
       }
     });
     /* A straight (same fret) line shows its running count at every string it crosses, on ONE side only: the side its interval was on (same string) before it arrived on the root's fret.
@@ -3610,7 +3615,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
           if (e.parentNode) e.parentNode.removeChild(e);
           return false;
         });
-        if (!have) cleanNum(nx, ny, txt, beside1(txt) ? 'middle' : (right ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !belowE);
+        if (!have) cleanNum(nx, ny, txt, beside1(txt) ? 'middle' : (right ? 'start' : 'end'), L.isNew ? numsNew : layer, L, !belowE, Math.abs(k2 - rs));
       }
     });
     /* An interval's count repeats the corner's spacing: same height off the horizontal line, and the same gap from the icon as the corner number has from the vertical line. */
@@ -4201,7 +4206,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       paused = false;
       app.board.set(Object.assign({ markers: [], onTap: function (s, f, m) { A.unlock(); A.note(m); } }, spec.preview ? spec.preview() : {}));
       sl.bar([
-        h('p', { class: 'prompt' }, ui.sectionName('Ready to practise')),
+        h('p', { class: 'prompt' }, spec.idleTitle || ui.sectionName('Ready to practise')),
         h('p', { class: 'hint' }, typeof notice === 'string' ? notice : 'Adjust the settings, then start the quiz.'),
         h('div', { class: 'row' },
           h('span', { class: 'streaktag' }, 'Streak ', h('b', null, streak)),
@@ -4736,26 +4741,41 @@ body, body * { -webkit-user-select: none; user-select: none; }
     if (!isFrom && !isTo) return;
     e.preventDefault();
     var now = Date.now(); if (now - vtWheelAt < 60) return; vtWheelAt = now;
-    if (vt.to.length && roots().length) { /* both rows ticked: scrolling Target moves targets and roots together; scrolling Root moves only the roots */
-      var by = e.deltaY > 0 ? 1 : -1, moved = roots().map(function (x) { return x + by; }), aim = vt.to.map(function (x) { return x + (isTo ? by : 0); });
-      if (moved.some(function (x) { return x < 1 || x > 6; }) || !aim.some(function (x) { return x >= 1 && x <= 6; })) return; /* stops at the edge of the neck */
-      vt.to = aim; vt.froms = moved.length > 1 ? moved : []; vt.from = moved.length === 1 ? moved[0] : 0; vt.home = 0;
-      if (IT.app) { IT.app.preset = null; IT.app.refresh(); }
-      return;
-    }
-    if (isTo && (vt.to.length > 1 || vt.to.some(function (x) { return x < 1 || x > 6; }))) { /* several strings ticked: the group moves one string per notch; it stops when the root reaches string 1 or 6 (root Any: before the last target leaves) */
-      var step = e.deltaY > 0 ? 1 : -1;
-      if (vt.from ? (vt.from + step < 1 || vt.from + step > 6) : !vt.to.some(function (x) { return x + step >= 1 && x + step <= 6; })) return;
-      vt.to = vt.to.map(function (x) { return x + step; }); if (vt.from) vt.from += step; else vt.home = 0; vt.menu = true; /* the root moves with the group */
-      if (IT.app) { IT.app.preset = null; IT.app.refresh(); }
-      return;
-    }
-    var order = isFrom ? [6, 5, 4, 3, 2, 1] /* never scrolls onto Any: that is click only */ : [1, 2, 3, 4, 5, 6, 0], cur = isFrom ? vt.from : (vt.to.length ? Math.min.apply(null, vt.to) : 0);
-    var i = Math.max(0, Math.min(order.length - 1, order.indexOf(cur) + ((isFrom ? e.deltaY < 0 : e.deltaY > 0) ? 1 : -1))); /* stops at both ends; Target has Any at the bottom, so scrolling up from it starts at 6 */
-    if (order[i] === cur) return;
-    if (isFrom) setFrom(order[i]); else { vt.to = order[i] ? [order[i]] : []; vt.home = 0; }
+    if (vt.dd !== null && e.target.closest('.shape-off') || (isTo && S.settings.hmShape)) return;
+    /* Same for both boxes: up goes Any, 6, 5 ... 1, then 6 again; down goes the other way. Any is only reached by clicking. Several ticked strings step together. */
+    var step = e.deltaY < 0 ? -1 : 1, cur = isFrom ? roots() : vt.to.filter(function (x) { return x >= 1 && x <= 6; });
+    /* Up and Down: the Root String list has ends (1st and 6th) and never loops round. Both keeps looping. */
+    if (isFrom && S.settings.direction !== 'both' && cur.some(function (x) { return x + step < 1 || x + step > 6; })) return;
+    var next = cur.length ? cur.map(function (x) { return (x - 1 + step + 6) % 6 + 1; }).sort(function (x, y) { return y - x; }) : [step < 0 ? 6 : 1];
+    if (isFrom) { vt.froms = next.length > 1 ? next : []; vt.from = next.length === 1 ? next[0] : 0; } else vt.to = next;
+    vt.home = 0;
     if (IT.app) { IT.app.preset = null; IT.app.refresh(); }
   }, { passive: false });
+  /* Target / Root string as dropdowns. The original buttons stay (hidden) and do all the work, so ticking several, Any, wheel and Shape locks are unchanged. */
+  function asDrop(f) {
+    var src = Array.prototype.slice.call(f.querySelectorAll('.splitseg button'));
+    var short = function (b) { return b.textContent === 'Any' ? 'Any' : String(parseInt(b.textContent, 10)); };
+    var face = ui.h('button', { type: 'button', class: 'ddface', 'aria-haspopup': 'true', 'aria-expanded': String(vt.dd === f.id), onclick: function (e) {
+      var r = face.getBoundingClientRect(), arrow = !e.detail || e.clientX >= r.left + r.width * 0.6; /* e.detail 0: keyboard, which opens the list */
+      var open = arrow && vt.dd !== f.id; ddClose();
+      if (open) { vt.dd = f.id; menu.hidden = false; face.setAttribute('aria-expanded', 'true'); }
+      else if (!arrow && src[0] && !src[0].classList.contains('on')) src[0].click(); } },
+      src.filter(function (b) { return b.classList.contains('on'); }).map(short).join(' '));
+    var menu = ui.h('div', { class: 'ddmenu', role: 'group', 'aria-label': f.querySelector('.lbl').textContent }, src.map(function (b) {
+      var it = ui.h('button', { type: 'button', class: b.classList.contains('on') ? 'on' : '', 'aria-pressed': String(b.classList.contains('on')), onclick: function () { b.click(); } }, short(b));
+      it.disabled = b.disabled; return it; }));
+    face.disabled = src.every(function (b) { return b.disabled; });
+    menu.hidden = vt.dd !== f.id || face.disabled;
+    f.appendChild(ui.h('div', { class: 'ddwrap' }, face, menu));
+    return f;
+  }
+  function ddClose() {
+    vt.dd = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.ddmenu'), function (m) { m.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('.ddface'), function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  document.addEventListener('click', function (e) { if (vt.dd && e.target.isConnected && !e.target.closest('.ddwrap, .splitseg')) ddClose(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && vt.dd) ddClose(); });
   function targetPicker(picked, onchange, id) {
     id = id || 'vt-to';
     var list = h('div', { class: 'tsmenu', role: 'group', 'aria-label': 'Target string' }, stringOpts.slice(1).concat([stringOpts[0]]) /* 1 to 6, Any last */.map(function (o) {
@@ -4808,7 +4828,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
             }
             pv.onTap = function (s, f, midi) {
               A.unlock();
-              if (midi % 12 === rootN.pc) { ex.anchor = ex.anchor && ex.anchor.s === s && ex.anchor.f === f ? null : { s: s, f: f }; A.note(midi); app.refresh(); return; }
+              if (midi % 12 === rootN.pc) { A.note(midi); return; }
               var base = ex.anchor ? E.midiAt(ex.anchor.s, ex.anchor.f) : 48 + rootN.pc;
               while (!ex.anchor && base > midi) base -= 12;
               A.pair(base, midi);
@@ -4819,7 +4839,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
           var pv = allPreview(qRootName), n = st.reach;
           if (n && pv.markers) {
             var rs = pv.markers.filter(function (m) { return m.kind.indexOf('root') >= 0 && m.kind.indexOf('octave') < 0; });
-            var pk = rs.filter(function (m) { return m.kind.indexOf('picked') >= 0; }), anc = pk.length ? pk.slice(0, 1) : rs; /* one root string: Reach is measured from the outlined root only */
+            var pk = rs.filter(function (m) { return m.kind.indexOf('picked') >= 0; }), anc = pk.length ? pk.slice(0, 1) : !vt.from && !vt.to.length ? pv.markers.filter(function (m) { return /^root\b/.test(m.kind); }) : rs; /* one root string: Reach is measured from the outlined root only; Root and Target string both Any: from every root square, P8 ones too */
             pv.markers = pv.markers.filter(function (m) { return anc.indexOf(m) >= 0 || anc.some(function (r) { return Math.abs(r.f - m.f) <= n; }); });
           }
           return pv;
@@ -4937,17 +4957,19 @@ body, body * { -webkit-user-select: none; user-select: none; }
             (function () { /* Target string: the same button row as Root String, directly above it. Several strings can be ticked. */
               var f = ui.seg('Target String', [[0, 'Any'], [6, '6th'], [5, '5th'], [4, '4th'], [3, '3rd'], [2, '2nd'], [1, '1st']], -1, function (v) {
                 var has = vt.to.indexOf(v) >= 0, list = !v ? [] : has ? vt.to.filter(function (x) { return x !== v; }) : vt.to.concat([v]).sort(function (x, y) { return y - x; });
+                if (v && !list.some(function (x) { return x >= 1 && x <= 6; })) return;
                 vt.to = list.some(function (x) { return x >= 1 && x <= 6; }) ? list : []; vt.home = 0; app.preset = null; app.refresh(); });
               f.id = 'vt-to';
               var all = f.querySelector('.seg'), any = ui.h('div', { class: 'seg', role: 'group', 'aria-label': 'Any target string' }), row = ui.h('div', { class: 'splitseg' }, any);
               any.appendChild(all.firstChild); f.replaceChild(row, all); row.appendChild(all);
               Array.prototype.forEach.call(f.querySelectorAll('button'), function (btn, i) { var v = [0, 6, 5, 4, 3, 2, 1][i], on = v ? vt.to.indexOf(v) >= 0 : !vt.to.length; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); });
               if (st.hmShape) { f.classList.add('shape-off'); f.title = 'Off while Shape is on'; Array.prototype.forEach.call(f.querySelectorAll('button'), function (btn) { btn.disabled = true; }); }
-              return f;
+              return asDrop(f);
             })(),
             (function () { /* Root string: the same button row as the Heat Map's Root String, with Any in place of Total */
               var f = ui.seg('Root String', [[0, 'Any'], [6, '6th'], [5, '5th'], [4, '4th'], [3, '3rd'], [2, '2nd'], [1, '1st']], -1, function (v) {
                 var cur = roots(), list = !v ? [] : cur.indexOf(v) >= 0 ? cur.filter(function (x) { return x !== v; }) : cur.concat([v]).sort(function (x, y) { return y - x; });
+                if (v && !list.length) return; /* only Any sets Any */
                 if (st.hmShape && !list.length) return; /* Shape needs a root string */
                 vt.froms = list.length > 1 ? list : []; vt.from = list.length === 1 ? list[0] : 0; vt.home = 0; app.preset = null; app.refresh(); });
               f.id = 'vt-from';
@@ -4955,7 +4977,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
               var all = f.querySelector('.seg'), any = ui.h('div', { class: 'seg', role: 'group', 'aria-label': 'Any root string' }), row = ui.h('div', { class: 'splitseg' }, any);
               any.appendChild(all.firstChild); f.replaceChild(row, all); row.appendChild(all); /* two boxes: Any, then 6th to 1st */
               if (st.hmShape) { any.classList.add('shape-off'); any.title = 'Off while Shape is on'; any.querySelector('button').disabled = true; }
-              return f;
+              return asDrop(f);
             })(),
             (function () { /* Reach: click or wheel steps Any, 1 to 5 frets */
               var n = st.reach || 0, go = function (d) { st.reach = (n + d + 6) % 6; if (st.reach) st.hmShape = false; /* Reach and Shape are exclusive */ app.changed(); };
@@ -4992,7 +5014,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
             st.direction = 'both';
           } })),
         h('div', { class: 'xside' },
-        ui.card('What you are seeing', ui.facts(st.root, ['R'].concat((st.intervals || []).filter(function (id) { return id !== 'R'; }).map(function (id) { return E.interval(id, st.tritone).id; })))),
+        ui.card('Intervals', ui.facts(st.root, ['R'].concat((st.intervals || []).filter(function (id) { return id !== 'R'; }).map(function (id) { return E.interval(id, st.tritone).id; })))),
         shapes,
         ui.help('How to use Explore', [
           'Tap a root to see only the intervals measured from that spot (dashed ones are below it). Tap it again to release.',
@@ -5541,7 +5563,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
               : h('p', null, 'No playable voicing here. Try another string set, inversion or a wider fret range.'))),
           null),
         ui.card(null, quizBox),
-        (function () { var ct = ui.card('Chord tones', ui.facts(st.root, ch.formula)); ct.classList.add('keep'); /* stays its own box, beside the main one */ ct.querySelector('h3').insertBefore(h('span', { style: 'margin-right:22px' }, ch.name + ' = ' + ch.formula.join(' – ').replace(/b/g, '♭').replace(/#/g, '♯')), ct.querySelector('h3').firstChild); /* the chord's formula, left of the label */ return ct; })(),
+        (function () { var ct = ui.card('Chord tones', ui.facts(st.root, ch.formula)); ct.classList.add('keep'); /* stays its own box, beside the main one */ ct.querySelector('h3').insertBefore(h('span', { class: 'ct-formula' }, ch.name + ' = ' + ch.formula.join(' – ').replace(/b/g, '♭').replace(/#/g, '♯')), ct.querySelector('h3').firstChild); /* the chord's formula, left of the label */ return ct; })(),
         ui.help('Inversions and voicings', [
           'The inversion is decided by the lowest note: root (root position), 3rd or its substitute (1st), 5th (2nd), 7th (3rd).',
           'Voicings listed here use every chord tone, one note per string, within a four-fret stretch.']));
@@ -5588,7 +5610,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
   /* A. Chord targeting */
   function targeting(app, nodes, bluesBar) {
     var st = S.settings, hi = Math.min(st.fretMax, st.frets);
-    var drill = ui.Drill(app, { section: 'apply', quiz: bluesBar ? 'apply-blues' : 'apply-target', make: function (prev) {
+    var drill = ui.Drill(app, { section: 'apply', quiz: bluesBar ? 'apply-blues' : 'apply-target', idleTitle: 'Chord targets', make: function (prev) {
       var ch, label = '';
       if (bluesBar) {
         var bar = E.pick([0,1,2,3,4,5,6,7,8,9,10,11]);
@@ -5776,7 +5798,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
     }
     if (ap.tquiz) {
       var nodes = [ui.card('Exercise', toggles)];
-      var drill = ui.Drill(app, { section: 'apply', quiz: 'apply-tension', make: function (prev) {
+      var drill = ui.Drill(app, { section: 'apply', quiz: 'apply-tension', idleTitle: 'Tension', make: function (prev) {
         var tense = ids.filter(function (id) { return !E.resolve(ch, id).stable; }), id, n = 0;
         do { id = E.pick(tense); } while (prev && prev.key === id && ++n < 8);
         var p = pair(id), note = ui.tone(st.root, id);
@@ -5910,7 +5932,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
       }, 'primary'), ui.btn('Stop', function () { cancel(); A.stop(); })),
       h('p', { class: 'hint' }, 'Aim for the 3rd or ♭7 of each chord as it arrives. Use the target quiz to drill them.'))];
     var qd = targeting(app, [], true), qs = S.section('apply');
-    ui.fill(qd.node, h('p', { class: 'prompt' }, ui.sectionName('Target quiz')),
+    ui.fill(qd.node, h('p', { class: 'prompt' }, 'Blues in ' + E.pretty(S.settings.root)),
       h('p', { class: 'hint' }, 'A bar and one of its chord tones come up. Find it on the neck.'),
       h('div', { class: 'row' }, ui.btn('Start quiz', function () { cancel(); A.stop(); qd.next(); }, 'primary big startquiz')),
       h('p', { class: 'stats' }, h('span', null, 'Accuracy ', h('b', null, ui.pct(qs.c, qs.a))), h('span', null, 'Answered ', h('b', null, qs.a))));
@@ -6520,7 +6542,7 @@ body, body * { -webkit-user-select: none; user-select: none; }
 (function (root) {
   'use strict';
   var IT = root.IT, E = IT.engine, S = IT.store, A = IT.audio, ui = IT.ui, h = ui.h;
-  var ORDER = ['vertical','horizontal','locate','sets','chords','ear','daily','apply','heatmap','progress'];
+  var ORDER = ['vertical','horizontal','sets','chords','locate','ear','daily','apply','heatmap','progress'];
   var $ = function (id) { return document.getElementById(id); };
   var cleanups = [], lastActivity = 0, seenDay = { a: 0, c: 0 };
 
@@ -6528,8 +6550,8 @@ body, body * { -webkit-user-select: none; user-select: none; }
     current: 'vertical', preset: null, session: null, board: null, panel: null,
     onCleanup: function (fn) { cleanups.push(fn); },
     activity: function () { lastActivity = Date.now(); },
-    refresh: function () { render(false); },
-    changed: function () { S.save(); applyColors(); labelButtons(); render(false); if (!$('sheet').hidden) settings(); },
+    refresh: function () { if (headerUse && quizRunning()) { if (app.board) app.board.draw(); return; } render(false); },
+    changed: function () { if (headerUse && quizRunning()) { S.save(); applyColors(); labelButtons(); if (app.board) app.board.draw(); return; } S.save(); applyColors(); labelButtons(); render(false); if (!$('sheet').hidden) settings(); },
     go: function (id, preset) {
       if (id === 'explore') id = 'vertical'; /* the old Explore page is now part of this one */
       app.current = id; app.preset = preset || null;
@@ -6538,6 +6560,15 @@ body, body * { -webkit-user-select: none; user-select: none; }
     }
   };
   IT.app = app;
+  /* Using a header button (semitones, s·f, 23 fr, lines, labels, key strip) never rebuilds the page under a running quiz: the neck redraws and the question stays. */
+  var headerUse = false;
+  ['click', 'wheel', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('#app > header') : null;
+      if (!t || e.target.closest('#resetapp, #daily')) return;
+      headerUse = true; setTimeout(function () { headerUse = false; }, 0);
+    }, { capture: true, passive: true });
+  });
 
   /* Boxes never shrink while you stay on the same view, so picking from a list can't make things jump. */
   var floor = { key: '', heights: [] };
@@ -8272,7 +8303,7 @@ header .btn.rootsbtn#allroots { font-size: 17px; font-weight: 700; } /* always t
     /* Buttons keep their own room first; the key strip is then centred between the app label and the sharps/flats button,
        and scaled down only when the window is too narrow to hold both. */
     var hw = host.offsetWidth, hr = header.querySelector('.hright'), endX = hr ? hr.getBoundingClientRect().left - hb.left : W;
-    var last = a; ['allroots', 'qslot', 'cust', 'custdir', 'custundo', 'custclear', 'reachslot'].forEach(function (id) { var e = document.getElementById(id); if (e && e.getBoundingClientRect().width && e.getBoundingClientRect().right > last.getBoundingClientRect().right) last = e; });
+    var last = a; ['allroots', 'qslot', 'cust', 'custdir', 'custundo', 'custclear', 'reachslot', 'fullneck', 'strfret'].forEach(function (id) { var e = document.getElementById(id); if (e && e.getBoundingClientRect().width && e.getBoundingClientRect().right > last.getBoundingClientRect().right) last = e; });
     var G = last.getBoundingClientRect().right - a.getBoundingClientRect().left; /* width of the whole button group */
     var want = Math.min(cx - G / 2, endX - 12 - G); /* the whole group, ♯♭ to the last button, centred over the fretboard */
     var k = hw ? Math.max(.6, Math.min(1, (want - 24 - lab) / hw)) : 1;
@@ -8727,7 +8758,15 @@ header #custundo { font-size: 18px; line-height: 1; }
   var $ = function (id) { return document.getElementById(id); };
   function board() { return IT.app && IT.app.board; }
   function st() { var b = board(); return b && b.state; }
-  function set() { var a = S.settings.customLinks; if (!Array.isArray(a)) a = S.settings.customLinks = []; return a; }
+  /* Each interval selection keeps its own lines: changing interval shows that interval's state, changing back restores it. */
+  function ivKey() { return (S.settings.intervals || []).filter(function (id) { return id !== 'R'; }).sort().join(',') || 'R'; }
+  var lastKey = null;
+  function set() {
+    var c = S.settings, k = ivKey(), m = c.customByIv;
+    if (!m) { m = c.customByIv = {}; if (Array.isArray(c.customLinks) && c.customLinks.length) m[k] = c.customLinks; } /* lines saved before this stay with the interval showing now */
+    if (k !== lastKey) { lastKey = k; pending = null; }
+    return m[k] || [];
+  }
   function has(k) { return set().indexOf(k) >= 0; }
   function shapeKey(r, d) { return r.s + '>' + d.s + '/' + (d.f - r.f) + '/' + (E.midiAt(d.s, d.f) - E.midiAt(r.s, r.f)); }
     IT.customFilter = function (markers) { return markers; }; /* turning the picker on never removes icons */
@@ -8777,6 +8816,24 @@ header #custundo { font-size: 18px; line-height: 1; }
         });
       });
     }
+    /* Shapes also run off the nut end: a target behind the nut, or a root behind it reaching onto the neck, keeps its dashed line to the left edge. */
+    if (roots.length) {
+      var lpc = E.pcAt(roots[0].s, roots[0].f), cd3 = S.settings.customDir || 'both', got = {}, dn = {}, all = roots.slice();
+      out.forEach(function (L) { got[L.r.s + ':' + L.r.f + '>' + L.t.s + ':' + L.t.f] = 1; });
+      dots.forEach(function (d) { dn[d.s + ':' + d.f] = 1; });
+      for (var ls = 1; ls <= 6; ls++) for (var lf = -8; lf < 0; lf++) if (((E.pcAt(ls, lf + 12)) === lpc)) all.push({ s: ls, f: lf });
+      a.forEach(function (k) {
+        var m = /^(\d+)>(\d+)\/(-?\d+)\/(-?\d+)$/.exec(k); if (!m) return;
+        var rs = +m[1], ds = +m[2], df = +m[3], dm = +m[4];
+        if ((cd3 === 'up' && dm < 0) || (cd3 === 'down' && dm > 0)) return;
+        all.forEach(function (r) {
+          if (r.s !== rs) return;
+          var f = r.f + df; if (!(f < 0 ? r.f >= 0 : r.f < 0 && dn[ds + ':' + f])) return;
+          var id = r.s + ':' + r.f + '>' + ds + ':' + f; if (got[id]) return; got[id] = 1;
+          out.push({ r: r, t: { s: ds, f: f }, off: true });
+        });
+      });
+    }
     return out;
   };
   /* Tapping is only for editing when no quiz question is running and the neck shows the free view. */
@@ -8797,7 +8854,7 @@ header #custundo { font-size: 18px; line-height: 1; }
     return { roots: roots, dots: dots, at: at };
   }
   function snapshot() { undo.push(JSON.stringify(set())); if (undo.length > 30) undo.shift(); }
-  function commit(arr) { S.settings.customLinks = arr; S.save(); redraw(); }
+  function commit(arr) { set(); S.settings.customByIv[ivKey()] = arr; S.save(); redraw(); }
   function redraw() {
     buttons(); tip();
     if (IT.app.current === 'explore') IT.app.refresh(); else if (board()) board().draw();
@@ -8902,8 +8959,8 @@ header #custundo { font-size: 18px; line-height: 1; }
     var ring = function (s, f, isRoot) {
       var cx = g.x(f), cy = g.y(s), r = g.r, cr = g.cr || g.r, gap = 'stroke:var(--bg,#121a29);stroke-width:3';
       if (isRoot) {
-        mk('rect', { x: cx - r - 1.5, y: cy - r - 1.25, width: 2 * r + 3, height: 2 * r + 2.5, rx: 4 }, gap);
-        mk('rect', { x: cx - r - 3, y: cy - r - 2.75, width: 2 * r + 6, height: 2 * r + 5.5, rx: 5.5, stroke: '#4cc3ff', 'stroke-width': 1.25 });
+        mk('rect', { x: cx - r - 0.75, y: cy - r - 0.5, width: 2 * r + 1.5, height: 2 * r + 1, rx: 4 }, gap);
+        mk('rect', { x: cx - r - 2.25, y: cy - r - 2, width: 2 * r + 4.5, height: 2 * r + 4, rx: 5.5, stroke: '#4cc3ff', 'stroke-width': 1.25 });
       } else {
         mk('circle', { cx: cx, cy: cy, r: cr + 1.5 }, gap);
         mk('circle', { cx: cx, cy: cy, r: cr + 3, stroke: '#4cc3ff', 'stroke-width': 1.25 });
@@ -9078,9 +9135,6 @@ html body #panel#panel#panel#panel[data-sec="chords"] .card > .row.cd-fields { m
 html body #panel#panel#panel#panel[data-sec="chords"] .card > .row.cd-btns { margin-top: 30px !important; }
 html body #panel#panel#panel#panel[data-sec="chords"] .card > .cd-read { margin: 8px 0 0 !important; }
 html body #panel#panel#panel#panel[data-sec="chords"] .card > .keywheel-field { margin-top: 18px !important; margin-bottom: 14px !important; }
-html body #panel#panel#panel#panel[data-sec="apply"] .card > h3 { position: relative; top: 104px; }
-html body #panel#panel#panel#panel[data-sec="apply"] .card > .row.fields { margin-top: -20px !important; }
-html body #panel#panel#panel#panel[data-sec="apply"] .card > .row.fields > .keywheel-field { order: 2; flex: 0 0 100%; margin-top: 104px !important; }
 html body #panel#panel#panel#panel[data-sec="ear"] .card .quizhead { margin-bottom: 12px !important; }
 }
 </style>
@@ -9233,6 +9287,190 @@ html body #panel#panel#panel#panel#panel[data-sec="heatmap"] > section.card.vhca
   if (view.all) { IT.app.refresh(); IT.app.board.draw(); }
 })();
 </script>
+<style id="strfret_css">
+@media (min-width: 1240px) and (max-width: 1750px) { html body #app#app#app > header, html body #app#app#app > header .hright { gap: 5px !important; } html body #app#app#app > header .hright > .btn { padding-left: 7px !important; padding-right: 7px !important; } }
+svg.sfmode .ctr-ghost, svg.sfmode text[data-dim], svg.sfmode g.mk text.semi, svg.sfmode g.mk text[data-incircle] { display: none !important; }
+</style>
+<script id="strfret_v1">
+/* s·f button: the same counters in the same places, reading strings crossed and frets moved instead of semitones. */
+(function () {
+  var IT = window.IT, b = document.getElementById('strfret'), view = IT.view;
+  function show() { b.setAttribute('aria-pressed', String(!!view.sf)); }
+  /* Change the digits only. A narrower number stays centred where the wider one stood. */
+  function write(t, v) {
+    v = String(v);
+    if (t.textContent === v) return;
+    if (t.textContent.length !== v.length && t.getBBox) {
+      var box = t.getBBox();
+      t.setAttribute('x', box.x + box.width / 2); t.style.textAnchor = 'middle';
+    }
+    t.textContent = v;
+  }
+  function swap() {
+    var board = IT.app && IT.app.board; if (!board) return;
+    var svg = board.host.querySelector('svg.neck') || board.host.querySelector('svg'); if (!svg) return;
+    var c = IT.store.settings, st = board.state;
+    var on = !!(view.sf && c.counts && (st.hint || !st.quizContext));
+    svg.classList.toggle('sfmode', on);
+    if (!on) return;
+    var links = (board._sfLinks || []).filter(function (L) { return !L.skip; });
+    /* Numbers beside the vertical lines: strings crossed from the root. */
+    Array.prototype.forEach.call(board.host.querySelectorAll('text[data-sf]'), function (t) { write(t, t.getAttribute('data-sf')); });
+    /* Root squares count from 0. Signed numbers are already fret counts. */
+    Array.prototype.forEach.call(board.host.querySelectorAll('text[data-n]'), function (t) { if (t.textContent === '12') write(t, 0); });
+    /* Inside an interval circle: the top number is the strings from a root above it, the bottom from a root below. */
+    Array.prototype.forEach.call(board.host.querySelectorAll('g.mk text.semi'), function (t) {
+      var p = t.closest('g.mk'), k = (p.getAttribute('data-key') || '').split('|'), s = +k[0], f = +k[1];
+      var mine = links.filter(function (L) { return L.t.s === s && L.t.f === f; });
+      if (!mine.length) return;
+      var top = +t.getAttribute('y') < 0;
+      var side = mine.filter(function (L) { return top ? L.r.s < s : L.r.s > s; });
+      if (!side.length) side = mine;
+      write(t, Math.min.apply(null, side.map(function (L) { return Math.abs(L.r.s - s); })));
+    });
+  }
+  new MutationObserver(function () { if (view.sf) swap(); }).observe(IT.app.board.host, { childList: true, subtree: true });
+  function redraw() { IT.app.board._still = true; IT.app.refresh(); IT.app.board.draw(); }
+  b.addEventListener('click', function () {
+    view.sf = !view.sf;
+    var c = IT.store.settings;
+    if (view.sf && !c.counts) { c.counts = true; c.paths = true; }
+    IT.store.save(); show(); redraw();
+  });
+  document.getElementById('resetapp').addEventListener('click', function () {
+    setTimeout(function () { if (view.sf && !IT.store.settings.counts) { view.sf = false; IT.store.save(); show(); redraw(); } }, 0);
+  });
+  show();
+  if (view.sf) redraw();
+})();
+</script>
+<style id="shape_pin_css">
+html body #panel#panel#panel#panel#panel .card .row.fields > .shapefield.shapefield.shapefield { visibility: hidden !important; pointer-events: none !important; }
+html body #panel#panel#panel#panel#panel .card.hasquiz .ivtools > .btn.shapeproxy { grid-column: 1 / -1 !important; justify-self: stretch !important; width: 100% !important; height: 32px !important; min-height: 32px !important; margin: 2px 0 0 !important; border-radius: 7px !important; font-weight: 700; }
+/* Quiz text keeps clear of the Reset / Map / Shape column, equally on both sides so it stays centred. */
+@media (min-width: 760px) { html body #panel#panel .card.hasquiz:has(.shapefield) .qslide p { box-sizing: border-box; padding-left: 116px; padding-right: 116px; } }
+</style>
+<script id="shape_pin_v1">
+/* Shape lives in the Reset / Map column, so the question area can never push it. The old control stays in its row, unseen, and does the work. */
+(function () {
+  var panel = document.getElementById('panel');
+  function place() {
+    var f = panel.querySelector('.card.hasquiz .shapefield'); if (!f) return;
+    var real = f.querySelector('button'), map = f.closest('.card').querySelector('.ivtools .hmbtn:not(.shapeproxy)');
+    if (!real || !map || map.parentNode.querySelector('.shapeproxy')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Shape'; b.title = f.title;
+    var on = real.getAttribute('aria-pressed') === 'true';
+    b.className = 'btn mini shapeproxy' + (on ? ' on' : ''); b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', function () { var r = panel.querySelector('.shapefield button'); if (r) r.click(); });
+    map.parentNode.appendChild(b);
+  }
+  new MutationObserver(place).observe(panel, { childList: true, subtree: true });
+  place();
+})();
+</script>
+<script id="counter_rows_v1">
+/* Every neck counter sits on one of two rows: the same height above its string, or the same height below it, on all six strings. */
+(function () {
+  var host = window.IT.app.board.host, ctx = document.createElement('canvas').getContext('2d');
+  function rows() {
+    var cs = getComputedStyle(document.body);
+    ctx.font = '600 9.5px ' + (cs.getPropertyValue('--body').trim() || cs.fontFamily || 'sans-serif');
+    var A = ctx.measureText('8').actualBoundingBoxAscent, mid = 6.1 + A / 2 + 1.5;
+    return { up: -mid + A / 2 + 0.5, dn: mid + A / 2 - 1 };
+  }
+  function level() {
+    var svg = host.querySelector('svg.neck'); if (!svg) return;
+    var R = rows(), ys = Array.prototype.map.call(svg.querySelectorAll('line.string'), function (l) { return +l.getAttribute('y1'); });
+    Array.prototype.forEach.call(svg.querySelectorAll('text[data-sf], text[data-n], text.semi, .ipath text'), function (t) {
+      var y = parseFloat(t.getAttribute('y')); if (isNaN(y)) return;
+      var base = 0; /* numbers attached to an icon are already measured from its string */
+      if (!t.closest('g.mk')) { if (!ys.length) return; base = ys.reduce(function (a, b) { return Math.abs(b - y) < Math.abs(a - y) ? b : a; }); }
+      var d = y - base; if (Math.abs(d) < 2 || Math.abs(d) > 22) return;
+      /* Level the digit itself: a sign in front can carry the digits half a pixel off the text's own baseline. */
+      var i = t.textContent.search(/[0-9]/), off = 0;
+      if (i >= 0 && t.getNumberOfChars && i < t.getNumberOfChars()) off = t.getStartPositionOfChar(i).y - y;
+      var want = (base + (d < 0 ? R.up : R.dn) - off).toFixed(2);
+      if (t.getAttribute('y') !== want) t.setAttribute('y', want);
+    });
+  }
+  new MutationObserver(level).observe(host, { childList: true, subtree: true });
+  level();
+})();
+</script>
+<script id="counter_columns_v1">
+/* Root squares have four fixed counter corners: the same left / right columns and top / bottom rows on every square.
+   Counters beside a vertical dashed line stand in those same two columns. */
+(function () {
+  var host = window.IT.app.board.host, raf = 0, timer = 0, ctx = document.createElement('canvas').getContext('2d');
+  /* Centres the digits' ink, not their text box, on cx: both sides then stand exactly as far out, whatever the font. */
+  function place(t, cx) {
+    var cs = getComputedStyle(t); ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; ctx.textAlign = 'center';
+    var m = ctx.measureText(t.textContent);
+    t.style.setProperty('text-anchor', 'middle', 'important');
+    t.setAttribute('x', (cx - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2).toFixed(2));
+  }
+  /* Put the digits' baseline on y (a leading sign can sit on its own baseline). */
+  function baseline(t, y) {
+    var i = t.textContent.search(/[0-9]/), off = 0;
+    if (i > 0 && i < t.getNumberOfChars()) off = t.getStartPositionOfChar(i).y - (+t.getAttribute('y'));
+    t.removeAttribute('dy'); t.setAttribute('y', (y - off).toFixed(2));
+  }
+  /* The two counter rows: the gap from a square's top or bottom edge to the digits equals the gap from its side edge. */
+  function rows(t, hw, hh) {
+    var cs = getComputedStyle(t); ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; ctx.textAlign = 'center';
+    var m = ctx.measureText('0'), gap = 6.5 - (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2;
+    return { up: -hh + gap + m.actualBoundingBoxAscent, dn: hh - gap - m.actualBoundingBoxDescent };
+  }
+  function align() {
+    var R = null;
+    var svg = host.querySelector('svg.neck'); if (!svg) return;
+    var col = 0;
+    Array.prototype.forEach.call(svg.querySelectorAll('g.mk'), function (g) {
+      var body = g.querySelector('rect.body'); if (!body) return;
+      var hw = +body.getAttribute('width') / 2, hh = +body.getAttribute('height') / 2;
+      col = hw - 6.5; /* the right-hand counters' distance, used on both sides */
+      Array.prototype.forEach.call(g.querySelectorAll('text[data-n]'), function (t) {
+        if (!/^\d+$/.test(t.textContent)) return;
+        var b = t.getBBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        if (Math.abs(x) > hw + 1 || Math.abs(y) > hh + 2) return; /* stands beside the square, not in it */
+        place(t, x < 0 ? -col : col);
+        R = R || rows(t, hw, hh);
+        baseline(t, y < 0 ? R.up : R.dn);
+      });
+    });
+    /* Every other counter stays level with those two rows: inside circles, beside icons and along the lines. */
+    if (R) {
+      var ys = Array.prototype.map.call(svg.querySelectorAll('line.string'), function (l) { return +l.getAttribute('y1'); });
+      Array.prototype.forEach.call(svg.querySelectorAll('text[data-sf], text[data-n], text.semi, .ipath text'), function (t) {
+        if (t.closest('.ctr-ghost')) return;
+        var y = parseFloat(t.getAttribute('y')), base = 0;
+        if (isNaN(y)) return;
+        if (!t.closest('g.mk')) { if (!ys.length) return; base = ys.reduce(function (a, b) { return Math.abs(b - y) < Math.abs(a - y) ? b : a; }); }
+        var d = y - base; if (Math.abs(d) < 2 || Math.abs(d) > 22) return;
+        baseline(t, base + (d < 0 ? R.up : R.dn));
+      });
+    }
+    /* Mark the numbers standing inside round interval icons: s·f mode hides them. */
+    Array.prototype.forEach.call(svg.querySelectorAll('g.mk text[data-n]'), function (t) {
+      var c = t.closest('g.mk').querySelector('circle.body'); if (!c || t.hasAttribute('data-incircle')) return;
+      var b = t.getBBox(), r = +c.getAttribute('r');
+      if (b.width && Math.abs(b.x + b.width / 2) < r && Math.abs(b.y + b.height / 2) < r) t.setAttribute('data-incircle', '');
+    });
+    if (!col) return;
+    var lines = Array.prototype.filter.call(svg.querySelectorAll('line.ipath-flow'), function (l) { return l.getAttribute('x1') === l.getAttribute('x2') && !l.closest('.ipath-ghost'); }).map(function (l) { return +l.getAttribute('x1'); });
+    Array.prototype.forEach.call(svg.querySelectorAll('text[data-sf]'), function (t) {
+      if (t.closest('.ctr-ghost, g.mk') || !/^\d+$/.test(t.textContent)) return;
+      var b = t.getBBox(), x = b.x + b.width / 2;
+      var lx = lines.filter(function (v) { return Math.abs(v - x) < 18; }).sort(function (p, q) { return Math.abs(p - x) - Math.abs(q - x); })[0];
+      if (lx !== undefined) place(t, x < lx ? lx - col : lx + col);
+    });
+  }
+  /* At once (before the frame is painted, so nothing is seen to move), and once more after the other counter passes. */
+  new MutationObserver(function () { align(); cancelAnimationFrame(raf); raf = requestAnimationFrame(align); clearTimeout(timer); timer = setTimeout(align, 450); }).observe(host, { childList: true, subtree: true });
+  align();
+})();
+</script>
 <style id="any_split_v1">
 /* Root String: Any sits in its own box, the same height and style as the 6th to 1st box beside it. */
 :is(#vt-from, #vt-to) .splitseg { display: flex; gap: 18px; }
@@ -9296,11 +9534,11 @@ html body #panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .sh
 <style id="explore_stack_like_any">
 /* Explore: the stack matches the Any buttons (box, face, lit state), evenly spaced from the Target row down. */
 @media (min-width: 600px) {
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) { height: 34px !important; margin: 0 !important; translate: none !important; transform: none !important; right: calc(50% + 206px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) { height: 40px !important; margin: 0 !important; translate: none !important; transform: none !important; right: calc(50% + 206px) !important; }
 html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield.shapefield.shapefield { top: 21.7px !important; }
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone.dirone.dirone { top: 60.7px !important; }
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield.reachfield:not(.shapefield) { top: 99.8px !important; }
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg { box-sizing: border-box !important; display: flex !important; width: 52px !important; min-width: 52px !important; height: 34px !important; min-height: 34px !important; padding: 2px !important; border: 1px solid rgb(46,58,81) !important; border-radius: 8px !important; background: rgb(36,46,65) !important; box-shadow: none !important; translate: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone.dirone.dirone { top: 70.7px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield.reachfield:not(.shapefield) { top: 119.7px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg { box-sizing: border-box !important; display: flex !important; width: 52px !important; min-width: 52px !important; height: 40px !important; min-height: 40px !important; padding: 2px !important; border: 1px solid rgb(46,58,81) !important; border-radius: 8px !important; background: rgb(36,46,65) !important; box-shadow: none !important; translate: none !important; }
 html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button { box-sizing: border-box !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: rgb(163,184,204) !important; font-size: 14px !important; translate: none !important; transform: none !important; }
 html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button:is(.on, .pd-live):is(.on, .pd-live) { background: rgb(46,58,81) !important; box-shadow: inset 0 -2px 0 rgb(67,139,255) !important; color: rgb(239,246,255) !important; }
 html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(.field.dirone, .field.reachfield, .shapefield) > .seg.seg button.on:not(.pd-live):is([aria-label*="Both"]) { background: transparent !important; box-shadow: none !important; }
@@ -9320,9 +9558,9 @@ html body #panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] > secti
 <style id="explore_rows_like_dir">
 /* Explore: Any and 6th-1st boxes are the same height as the Direction button; Root row ends where it did. */
 @media (min-width: 600px) {
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) .splitseg > .seg.seg { box-sizing: border-box !important; height: 34px !important; min-height: 34px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) .splitseg > .seg.seg { box-sizing: border-box !important; height: 40px !important; min-height: 40px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
 html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) .splitseg > .seg.seg > button { box-sizing: border-box !important; height: 100% !important; min-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
-html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { margin-top: 15.8px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { margin-top: 29.8px !important; }
 }
 </style>
 <style id="explore_data_match">
@@ -9359,6 +9597,630 @@ html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .ro
 <style id="explore_row_labels_centre">
 /* Explore: the two string-row names stay on the box's centre line. */
 @media (min-width: 600px) { html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from) > .lbl { position: relative !important; left: calc(-32.3px - max(0px, 287px - 50%)) !important; } }
+</style>
+<style id="explore_shape_square">
+/* Explore: Shape is a big square under Map, as wide as Map. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield { left: auto !important; right: 1px !important; top: 58px !important; width: 109px !important; height: 109px !important; min-height: 109px !important; max-height: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield > .lbl { display: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield > .seg.seg { width: 109px !important; min-width: 109px !important; height: 109px !important; min-height: 109px !important; max-height: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield > .seg.seg button { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 22px !important; height: 100% !important; max-height: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .shapefield > .seg.seg button::before { content: 'Shape'; font-size: 14px; }
+}
+</style>
+<style id="explore_string_drops">
+/* Explore: Target / Root string look like the String list on Horizontal. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) { translate: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) > .lbl { left: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) > .splitseg { display: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from):has(.ddmenu:not([hidden])) { position: relative; z-index: 60; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddwrap { position: relative; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddface { box-sizing: border-box; min-width: 68px; height: 38px; padding: 0 28px 0 12px; text-align: left; white-space: nowrap; font-size: 16px; color: var(--text); background: var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23eff6ff' stroke-width='2'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 9px center; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddface:disabled { cursor: default; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu { position: absolute; top: calc(100% + 2px); left: 0; right: 0; display: flex; flex-direction: column; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 2px; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu[hidden] { display: none; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu button { background: none; border: 0; border-radius: 5px; padding: 3px 9px; text-align: left; font-size: 16px; color: var(--text); cursor: pointer; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu button:hover { background: var(--line); }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu button.on { background: var(--line); box-shadow: inset 3px 0 0 var(--brass); }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel :is(#vt-to, #vt-from) .ddmenu button:disabled { opacity: .35; }
+</style>
+<style id="explore_one_row">
+/* Explore: Direction, Reach, Target String, Root String in one evenly spaced row, names above, left of Shape. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { container-type: inline-size; position: relative !important; box-sizing: border-box !important; height: 129px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from, .field.dirone, .field.reachfield:not(.shapefield)) { position: absolute !important; right: auto !important; bottom: auto !important; width: 80px !important; height: 64px !important; margin: 0 !important; padding: 0 !important; translate: none !important; transform: none !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from, .field.dirone, .field.reachfield:not(.shapefield)) > .lbl { order: 0 !important; position: static !important; height: 18px !important; line-height: 18px !important; margin: 0 !important; text-align: center !important; white-space: nowrap; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from, .field.dirone, .field.reachfield:not(.shapefield)):is(.dirone, .reachfield) > .seg.seg { order: 1; width: 68px !important; min-width: 68px !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from, .field.dirone, .field.reachfield:not(.shapefield)) .ddwrap { order: 1; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > :is(#vt-to, #vt-from, .field.dirone, .field.reachfield:not(.shapefield)) .ddwrap > .ddface { width: 68px !important; min-width: 68px !important; height: 40px !important; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone { left: calc(min(50%, 100% - 283px) - 168px + 84px) !important; top: 47px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: calc(min(50%, 100% - 283px) - 168px + 0px) !important; top: 47px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: calc(min(50%, 100% - 283px) - 168px + 168px) !important; top: 47px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: calc(min(50%, 100% - 283px) - 168px + 252px) !important; top: 47px !important; }
+@container (max-width: 399px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone { left: 84px !important; top: 0px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: 0 !important; top: 0px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: 0px !important; top: 65px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: 84px !important; top: 65px !important; }
+}
+}
+</style>
+<style id="explore_tight_rows">
+/* Explore: Shape is the same size as Map and sits under it; the changer row moves up, and Intervals follows at the same spacing as Intervals to Root. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { height: 58px !important; min-height: 0 !important; margin-bottom: 0 !important; transform: none !important; translate: 0 -178px !important; transition: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) * { transition: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) + .keyiv { margin-top: -242px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.shapefield.shapefield { left: auto !important; right: 0 !important; top: 51px !important; width: 110px !important; height: 32px !important; min-height: 32px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.shapefield.shapefield > .seg.seg { width: 110px !important; min-width: 110px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border-radius: 7px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.shapefield.shapefield > .seg.seg button { flex-direction: row !important; gap: 0 !important; height: 100% !important; font-size: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.shapefield.shapefield > .seg.seg button::before { content: 'Shape'; font-size: 11px; font-weight: 400; color: rgb(239,246,255); }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone { left: calc(min(50%, 100% - 266px) - 168px + 84px) !important; top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: calc(min(50%, 100% - 266px) - 168px + 0px) !important; top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: calc(min(50%, 100% - 266px) - 168px + 168px) !important; top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: calc(min(50%, 100% - 266px) - 168px + 252px) !important; top: 6px !important; }
+@container (max-width: 399px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: 0 !important; top: 68px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: 84px !important; top: 68px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone { left: 84px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: 0 !important; }
+}
+}
+@media (min-width: 600px) and (max-width: 1100px) { html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { height: 120px !important; } }
+/* Chords: the Root buttons are the same size and spacing as Explore's. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="chords"] .keywheel-field > .lbl { margin-bottom: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="chords"] .keywheel-field > .keywheel { display: flex !important; flex-wrap: nowrap !important; justify-content: center !important; column-gap: 2px !important; width: 502px !important; max-width: 100% !important; margin-left: auto !important; margin-right: auto !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="chords"] .keywheel-field > .keywheel > button { flex: 0 1 40px !important; width: 40px !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+</style>
+<style id="explore_dir_reach_swap">
+/* Narrow screens (flex order): Direction before Reach. Wider screens are set in the positioning rules above. */
+@media (max-width: 599px) { html body #panel#panel#panel#panel .row.fields:has(> .shapefield) > .field.dirone { order: -3; } }
+</style>
+<style id="explore_dir_last">
+/* Explore: Reach, Target String, Root String, Direction, centred as one group. */
+@media (min-width: 600px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: calc(50% - 166px + 0px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: calc(50% - 166px + 84px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: calc(50% - 166px + 168px) !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone.dirone { left: calc(50% - 166px + 252px) !important; }
+@container (max-width: 399px) {
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.reachfield:not(.shapefield) { left: 0px !important; top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-to { left: 84px !important; top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > #vt-from { left: 0px !important; top: 68px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.dirone.dirone { left: 84px !important; top: 68px !important; }
+}
+}
+@media (max-width: 599px) { html body #panel#panel#panel#panel#panel .row.fields:has(> .shapefield) > .reachfield:not(.shapefield) { order: -5; } html body #panel#panel#panel#panel#panel .row.fields:has(> .shapefield) > #vt-to { order: -4; } html body #panel#panel#panel#panel#panel .row.fields:has(> .shapefield) > #vt-from { order: -3; } html body #panel#panel#panel#panel#panel .row.fields:has(> .shapefield) > .field.dirone { order: -2; } }
+</style>
+<style id="chord_tones_head">
+/* Chord tones: label centred over the table, formula at the far left of the same row. */
+#panel#panel section.card > h3:has(> .ct-formula) { position: relative !important; display: block !important; align-self: stretch; width: 100% !important; text-align: center !important; translate: none !important; }
+#panel#panel h3 > .ct-formula { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; }
+</style>
+<style id="changer_align_css">
+/* a nudge must never animate */
+#panel#panel#panel#panel :is([data-alx], .keywheel-field, .field:has(> .ivchips), .vhcard .field, .cc-vbox) { transition: none !important; }
+/* One size and spacing for every key and interval changer; --cw is the key row's width, set by script. */
+#panel#panel#panel#panel .keywheel-field.al > .keywheel.keywheel { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; column-gap: 2px !important; width: var(--cw) !important; max-width: none !important; margin-left: auto !important; margin-right: auto !important; }
+#panel#panel#panel#panel .keywheel-field.al > .keywheel.keywheel > button { width: 100% !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+#panel#panel#panel#panel .vhcard .field.al > .chips { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; column-gap: 2px !important; position: relative; width: var(--cw) !important; max-width: none !important; margin: 0 auto !important; }
+#panel#panel#panel#panel .vhcard .field.al > .chips > button { width: 100% !important; min-width: 0 !important; height: auto !important; aspect-ratio: 1; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+#panel#panel#panel#panel .vhcard .field.al > .chips > button:first-child { position: absolute; right: calc(100% + 2px); top: 0; width: calc((var(--cw) - 22px) / 12) !important; }
+</style>
+<script id="changer_align">
+/* Puts the key and interval changers at the same screen spot on every page.
+   Offsets are measured only once a page is at rest, remembered, and reapplied before a redraw is painted,
+   so clicking a button never re-measures a half-laid-out page. */
+(function () {
+  var panel = document.getElementById('panel'), memo = {}, timer = 0;
+  function each(fn) {
+    if (window.innerWidth < 1000) return;
+    Array.prototype.forEach.call(panel.querySelectorAll('.keywheel-field, .field:has(> .ivchips), .vhcard .field:has(> .chips.single)'), function (f, i) {
+      var card = f.closest('section.card'); if (!card) return;
+      var isKey = f.classList.contains('keywheel-field');
+      var id = [panel.getAttribute('data-sec'), window.innerWidth, window.innerHeight, isKey ? 'key' : 'iv'].join('|');
+      fn(f, card, isKey, id);
+    });
+  }
+  function put(f, isKey, m) {
+    if (isKey || f.closest('.vhcard')) { f.classList.add('al'); f.style.setProperty('--cw', m.cw + 'px'); }
+    var move = getComputedStyle(f).display !== 'contents' ? [f] : Array.prototype.slice.call(f.children);
+    var own = move.length;
+    if (isKey) for (var n = f.nextElementSibling; n; n = n.nextElementSibling) move.push(n);
+    move.forEach(function (n, k) {
+      if (n.classList.contains('quizpart')) return;
+      if (f.closest('.card') && f.closest('.card').querySelector(':scope > .soundbtn')) { ['position', 'left', 'top'].forEach(function (p) { n.style.removeProperty(p); }); return; }
+      if (n.classList.contains('ivtools') && window.innerWidth >= 600 && f.closest('.card.hasquiz')) { ['position', 'left', 'top'].forEach(function (p) { n.style.removeProperty(p); }); return; }
+      if (!n._alBase) { /* any offset the layout already gives it */
+        var cs = getComputedStyle(n); if (cs.position === 'absolute') return;
+        n._alBase = cs.position === 'relative' ? [parseFloat(cs.left) || 0, parseFloat(cs.top) || 0] : [0, 0];
+      }
+      n.style.setProperty('position', 'relative', 'important');
+      n.style.setProperty('left', n._alBase[0] + (k < own ? m.dx : 0) + 'px', 'important');
+      n.style.setProperty('top', n._alBase[1] + m.dy + 'px', 'important');
+    });
+  }
+  function reapply() { each(function (f, card, isKey, id) { if (memo[id]) put(f, isKey, memo[id]); else f.style.visibility = 'hidden'; }); }
+  function settle() {
+    each(function (f, card, isKey, id) {
+      var probe = f.querySelector('button'); if (!probe || !probe.offsetWidth) { f.style.visibility = ''; return; }
+      var z = probe.getBoundingClientRect().width / probe.offsetWidth; /* the app zooms the page */
+      var c = card.getBoundingClientRect(), m = memo[id] || { dx: 0, dy: 0 };
+      m.cw = Math.min(502, c.width / z - 40);
+      put(f, isKey, m);
+      var btns = f.querySelector(isKey ? '.keywheel' : '.chips').querySelectorAll('button'), first = btns[!isKey && f.closest('.vhcard') ? 1 : 0];
+      if (first) {
+        var r = first.getBoundingClientRect();
+        var ex = c.left + c.width / 2 - m.cw * z / 2 - r.left;
+        if (Math.abs(ex) > 1) { m.dx += ex / z; put(f, isKey, m); }
+        memo[id] = m;
+      }
+      f.style.visibility = '';
+    });
+  }
+  function later() { clearTimeout(timer); timer = setTimeout(settle, 250); }
+  new MutationObserver(function () { reapply(); later(); }).observe(panel, { childList: true, subtree: true });
+  window.addEventListener('resize', function () { reapply(); later(); });
+  reapply(); later();
+})();
+</script>
+<style id="quiz_pushes_down_v1">
+/* No reserved gap and no fixed heights: each box is as tall as its contents, and an open quiz pushes everything under it down. */
+#panel#panel#panel .card.hasquiz { --qfloor: 0px !important; }
+@media (min-width: 600px) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec] > section.card.hasquiz,
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > section.card.hasquiz:has(.qslide) { height: auto !important; min-height: 0 !important; padding-bottom: 16px !important; align-self: start !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside > section.card:first-child { height: auto !important; min-height: 0 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) { translate: none !important; height: 76px !important; margin-top: 8px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) + .keyiv { margin-top: 8px !important; }
+
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] .ivallwrap.xpair { translate: none !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields:has(> .shapefield) > .field.shapefield.shapefield { top: 65px !important; }
+}
+/* Explore and Apply use the same row spacing as the other quiz boxes. */
+@media (min-width: 600px) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] .card .row.fields:has(> .shapefield) + .keyiv { margin-top: -34px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] .card.hasquiz .keyiv :is(.ivchips, .keywheel, .lbl) { translate: none !important; }
+}
+</style>
+<style id="melody_box_v1">
+/* Apply > Melody: one centred column with even spacing. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 18px !important; height: auto !important; min-height: 0 !important; padding: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > * { position: static !important; margin: 0 !important; translate: none !important; transform: none !important; order: 0; max-width: 100%; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .soundbtn { position: absolute !important; top: 12px !important; right: 14px !important; width: 88px !important; height: 32px !important; transition: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > h3 { order: 1; min-height: 32px; line-height: 32px; text-align: center; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .row.fields { order: 2; justify-content: center !important; align-items: flex-end !important; gap: 12px !important; height: auto !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv { order: 3; display: flex !important; flex-flow: row wrap !important; justify-content: center !important; align-items: center !important; gap: 6px 8px !important; width: 100% !important; height: auto !important; min-height: 0 !important; padding: 0 !important; grid-template-rows: none !important; align-content: flex-start !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .field { display: contents !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv :is(.lbl, .chips, .keywheel, .ivallwrap, .ivtools) { position: static !important; margin: 0 !important; translate: none !important; transform: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .field > .lbl { flex: 0 0 100%; text-align: center; order: 1; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .ivchips { order: 2; flex: 0 0 100%; justify-content: center !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .keywheel-field > .lbl { order: 3; margin-top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .keywheel { order: 4; flex: 0 0 100%; justify-content: center !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv :is(.ivallwrap, .ivtools) { order: 5; display: flex !important; flex: 0 0 auto; width: auto !important; height: auto !important; gap: 8px !important; margin-top: 10px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv :is(.ivallwrap, .ivtools) .btn { position: static !important; margin: 0 !important; translate: none !important; transform: none !important; width: 72px !important; height: 32px !important; min-height: 32px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .field.wide { order: 4; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; width: 100%; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .field.wide > * { margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .strip { order: 5; justify-content: center !important; text-align: center; width: 100%; min-height: 32px; align-items: center; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .readout { order: 6; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .row:not(.fields) { order: 7; justify-content: center !important; flex-wrap: wrap; gap: 8px !important; }
+/* All sits with Reset and Clear; the palette and key rows share one width. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .ivchips { display: contents !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .ivchips > :not(.ivallwrap) { order: 2; flex: 0 0 auto; margin: 0 !important; translate: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .keywheel { display: grid !important; grid-template-columns: repeat(12, 34px) !important; gap: 8px !important; width: 100% !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .keywheel > * { width: 34px !important; min-width: 0; margin: 0 !important; grid-column: auto !important; grid-row: auto !important; }
+</style>
+<style id="apply_boxes_v1">
+/* Apply > Progressions: title on top, then settings, key, chords and playback in one centred column. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 14px !important; height: auto !important; min-height: 381px !important; padding: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > * { position: static !important; margin: 0 !important; translate: none !important; transform: none !important; max-width: 100%; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > h3 { order: -1; height: 32px; line-height: 32px; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > .row.fields { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: flex-end !important; gap: 14px 12px !important; width: 100%; height: auto !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > .row.fields > .field { position: static !important; margin: 0 !important; translate: none !important; transform: none !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > .row.fields > .keywheel-field { order: 2; flex: 0 0 100%; display: flex !important; flex-direction: column; align-items: center; gap: 6px; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:has(> .chordrow) > .row:not(.fields) { justify-content: center !important; }
+/* Apply quiz boxes are as tall as the other quiz boxes. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card.hasquiz { min-height: 381px !important; }
+</style>
+<style id="apply_flow_v1">
+/* Apply: headings and rows sit in normal order with even gaps, and every box is at least as tall as the other quiz boxes. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card { height: auto !important; min-height: 381px !important; align-self: stretch; padding-bottom: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > h3 { position: static !important; top: auto !important; margin: 0 0 12px !important; text-align: center; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:not(:has(> .soundbtn)):not(:has(> .chordrow)) > .row.fields { margin-top: 0 !important; margin-bottom: 12px !important; justify-content: center !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card.hasquiz > .row.fields { margin-top: 18px !important; row-gap: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card.hasquiz > .row.fields > .keywheel-field { order: 2; flex: 0 0 100%; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:not(.hasquiz) > :is(p, .row:not(.fields)) { text-align: center; justify-content: center !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:not(:has(> .soundbtn)) > .strip { justify-content: center !important; }
+/* The key row always gets a line of its own, under the other settings. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields { flex-wrap: wrap !important; row-gap: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields > .keywheel-field { order: 2; flex: 0 0 100% !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card:not(.hasquiz):not(:has(> .chordrow)) > .row.fields > .keywheel-field { margin: 0 !important; }
+/* The quiz header carries the title, so the second heading under it goes. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card.hasquiz > h3 { display: none !important; }
+</style>
+<style id="blues_titles_v1">
+/* Blues only: every section title uses the header size and sits on the same line as the 12-bar header. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"]:has(.subnav button:last-child.on) section.card h3 { font-size: 18px !important; font-weight: 600; letter-spacing: normal !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"]:has(.subnav button:last-child.on) section.card:not(.hasquiz) { padding-top: 15px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"]:has(.subnav button:last-child.on) section.card:not(.hasquiz) > h3 { height: 32px !important; min-height: 32px !important; line-height: 32px !important; margin: 0 0 11px !important; }
+</style>
+<style id="apply_grid_v1">
+/* Apply: one set of lines for every panel, so nothing moves on switching. From the box top: settings label 59, settings 81, key label 137, key row 158. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] { scrollbar-gutter: stable; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields { align-items: flex-start !important; row-gap: 16px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields > .field:not(.keywheel-field) { height: 62px !important; margin: 0 !important; display: flex !important; flex-direction: column; align-items: center; gap: 5px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields > .field:not(.keywheel-field) > .lbl { margin: 0 !important; height: 17px; line-height: 17px; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card > .row.fields > .field:not(.keywheel-field) :is(.seg, select) { height: 40px !important; min-height: 40px !important; margin: 0 !important; box-sizing: border-box; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card .keywheel-field { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card .keywheel-field > .lbl { height: 17px; line-height: 17px; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card .keywheel { display: grid !important; grid-template-columns: repeat(12, 40px) !important; gap: 2px !important; width: 502px !important; height: 38px; margin: 0 !important; justify-content: center !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card .keywheel > * { width: 40px !important; height: 38px !important; }
+/* per panel: bring each settings row to the same line */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card.hasquiz:has(select#ap-type) > .row.fields, html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card.hasquiz > .row.fields { margin-top: 8px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .chordrow) > .row.fields { margin-top: -4px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .row.fields { margin-top: -20px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv { margin-top: -2px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .keywheel-field { display: contents !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .keywheel-field > .lbl { order: 0 !important; flex: 0 0 100%; margin: 0 !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .keywheel { order: 1 !important; margin-top: -2px !important; flex: 0 0 100% !important; width: 100% !important; grid-template-columns: repeat(12, 40px) !important; gap: 2px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv > .field.wide > .lbl { order: 2 !important; margin-top: 6px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:has(> .soundbtn) > .keyiv .ivchips > :not(.ivallwrap) { order: 3 !important; }
+/* Tension in Explore mode has a plain heading instead of the quiz header. */
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] > section.card:not(.hasquiz):not(:has(> .chordrow)):not(:has(> .soundbtn)) > .row.fields:has(select) { margin-top: 24px !important; }
+html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"]:has(.subnav button:last-child.on) > section.card:has(> .soundbtn) > .row.fields { margin-top: -18px !important; }
+</style>
+<style id="phone_layout_v1">
+/* ===== Phones only. Desktop and tablet are untouched. ===== */
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  #app#app#app #staff, #app#app#app #facts2, #app#app#app #staffbed { display: none !important; }
+  /* every header button visible: wrap instead of running off the screen */
+  #app#app > header { flex-wrap: wrap; justify-content: center; gap: 5px; padding: max(5px, env(safe-area-inset-top, 0px)) 6px 5px; min-height: 0; }
+  #app#app > header .brand { flex: none; width: 38px; height: 34px; overflow: hidden; }
+  #app#app > header .brand h1 { font-size: 0; padding: 17px 0; width: 38px; overflow: visible; }
+  #app#app > header .brand h1::before { width: 36px; height: 36px; }
+  #app#app > header #where, #app#app > header .hsep { display: none; }
+  #app#app > header .btn { min-height: 34px; padding-left: 8px; padding-right: 8px; }
+  /* every tab visible at once */
+  #app#app #nav { display: grid; overflow: visible; padding: 0 4px; gap: 0; }
+  #app#app #nav button { padding: 7px 0; font-size: 13px; white-space: nowrap; min-width: 0; text-align: center; }
+  #panel#panel .dailycols, #panel#panel .dcol, #panel#panel > .prog, #panel#panel .pcol, #panel#panel > .xside { display: contents !important; }
+  #app#app#app#app #board { margin: 0 !important; width: 100% !important; }
+  #panel#panel .xside > :not(.card) { grid-column: 1; margin: 0; min-width: 0; }
+  #panel#panel#panel .card .seg { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  #panel#panel#panel .card .chips.aligned:not(.vstack) { flex-wrap: nowrap !important; width: 100% !important; gap: 3px; }
+  #panel#panel#panel .card .chips.aligned:not(.vstack) .chip.chip.chip:not(.hang-l):not(.hang-r) { flex: 1 1 0; width: auto; min-width: 0; max-width: 44px; padding: 0; font-size: 14px; }
+  #panel#panel#panel#panel#panel .card, #panel#panel#panel#panel#panel .help { order: 0 !important; }
+  #panel#panel .subnav { flex-wrap: wrap; justify-content: center; overflow: visible; }
+}
+/* Upright: boxes sit side by side, swipe left and right between them */
+@media (max-width: 700px) and (orientation: portrait) {
+  #app#app #nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #app#app #board { height: clamp(210px, 29vh, 260px); }
+  #panel#panel#panel#panel#panel { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 93%; grid-template-rows: auto auto auto auto; align-content: start; align-items: start; justify-content: start !important; justify-items: stretch !important; gap: 10px; padding: 10px 10px 24px !important; overflow: auto; scroll-snap-type: x mandatory; scroll-padding-left: 10px; overscroll-behavior-x: contain; scrollbar-gutter: auto; }
+  #panel#panel#panel#panel#panel section.card, #panel#panel#panel#panel#panel .card { grid-row: 2 !important; grid-column: auto !important; width: 100% !important; max-width: none !important; margin: 0 !important; scroll-snap-align: start; align-self: start; }
+  #panel#panel#panel#panel#panel > :not(.card):not(.prog):not(.dailycols):not(.xside) { grid-column: 1 !important; position: sticky; left: 0; width: 100% !important; margin: 0 !important; padding: 0 !important; justify-self: start !important; }
+  #panel#panel#panel#panel#panel > :is(.stats, .subnav, .applyhead) { grid-row: 1; }
+  #panel#panel#panel#panel#panel > .help, #panel#panel#panel#panel#panel .xside > .help { grid-row: 3; }
+  #panel#panel#panel#panel#panel > .help ~ .help { grid-row: 4; }
+}
+/* Upright, long key row wraps; while a quiz runs the question comes first, right under the neck */
+@media (max-width: 700px) and (orientation: portrait) {
+  
+  #panel#panel#panel#panel .card .row.fields > .keywheel-field.kw-flat { flex: 0 0 100%; max-width: 100%; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields .keywheel-field.kw-flat .keywheel.keywheel.keywheel { display: flex !important; width: 100% !important; height: auto !important; max-width: 100%; flex-wrap: wrap !important; justify-content: center; gap: 6px; }
+  #panel#panel#panel .card.hasquiz:has(.qslide.open) { display: flex; flex-direction: column; }
+  #panel#panel#panel .card.hasquiz:not(:has(.drill .startquiz)) .card-none, #panel#panel#panel .card.hasquiz:has(.qslide.open) > .merged:has(.drill) { order: -1; margin: 44px 0 14px; padding-top: 0; border-top: 0; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="apply"] section.card .keywheel { display: grid !important; grid-template-columns: repeat(6, 40px) !important; gap: 6px !important; width: max-content !important; height: auto !important; margin: 0 auto !important; }
+}
+/* Sideways: two boxes per row, both visible. The neck stays pinned while the page scrolls. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  html { height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; }
+  body { height: auto !important; overflow: visible !important; }
+  #app#app#app { display: block; height: auto; min-height: 100vh; }
+  #app#app #nav { grid-template-columns: repeat(10, auto); justify-content: space-between; }
+  #app#app > header { gap: 3px; }
+  #app#app > header .btn { padding-left: 5px; padding-right: 5px; }
+  #app#app > header #qicon { margin-left: 0; }
+  #app#app#app #board { height: clamp(190px, 56vh, 240px); position: sticky; top: 0; z-index: 8; }
+  #panel#panel#panel#panel#panel { zoom: .64; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-flow: row; align-items: stretch; align-content: start; justify-items: stretch !important; gap: 12px; overflow: visible; padding: 12px 12px 30px !important; scrollbar-gutter: auto; }
+  #panel#panel#panel#panel#panel section.card, #panel#panel#panel#panel#panel .card { grid-column: auto !important; width: 100% !important; max-width: none !important; min-width: 0; margin: 0 !important; }
+  #panel#panel#panel#panel#panel > :not(.card):not(.prog):not(.dailycols):not(.xside) { grid-column: 1 / -1 !important; width: 100% !important; max-width: none !important; }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  /* one row of controls and one row of tabs; swipe sideways for the rest */
+  #app#app#app > header { flex-wrap: nowrap; justify-content: flex-start; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #app#app#app > header::-webkit-scrollbar { display: none; }
+  #app#app#app > header > *, #app#app#app > header .hright > * { flex-shrink: 0; }
+  #app#app#app #nav { display: flex; flex-wrap: nowrap; justify-content: flex-start; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  #app#app#app #nav button { flex: 0 0 auto; padding: 9px 12px; font-size: 14px; }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  /* every header button the same 36px height, and the app icon a fixed 36px square that the buttons slide behind */
+  #app#app#app#app > header button { height: 36px !important; min-height: 36px !important; box-sizing: border-box; }
+  #app#app#app#app > header { padding-left: 0; }
+  #app#app#app#app > header > .brand { position: sticky; left: 0; top: auto; translate: none; z-index: 30; flex: 0 0 auto; align-self: stretch; box-sizing: content-box; width: 36px; height: auto; margin: -5px 0; padding: 5px 5px 5px 6px; overflow: hidden; background: #151c2b; }
+  #app#app#app#app > header .brand h1 { position: absolute; left: 6px; top: 50%; translate: 0 -50%; width: 36px; height: 36px; margin: 0; padding: 0; overflow: hidden; border: 1px solid #2e3a51; border-radius: 7px; box-sizing: border-box; background: #121a29; }
+  #app#app#app#app > header .brand h1::before { left: 50%; top: 50%; translate: -50% -50%; width: 40px; height: 40px; }
+  #app#app#app#app > header #where { display: none; }
+}
+#phoneicon { display: none; }
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  /* app icon: its own fixed square, outside every sliding row */
+  #phoneicon { display: block; position: fixed; z-index: 15; top: max(5px, env(safe-area-inset-top, 0px)); left: calc(6px + env(safe-area-inset-left, 0px)); width: 36px; height: 36px; box-sizing: border-box; border: 1px solid #2e3a51; border-radius: 7px; background: #121a29 url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect x='5' y='5' width='86' height='86' rx='18' fill='%23121a29'/><g stroke='%237b8291' stroke-width='2' fill='none'><path d='M18 17V79M38 17V79M58 17V79M78 17V79'/><path d='M17 18H79M17 30H79M17 42H79M17 54H79M17 66H79M17 78H79'/></g><rect x='19.5' y='57' width='18' height='18' rx='3.5' fill='%23ffbf00'/><circle cx='48' cy='30' r='8.7' fill='%231fd1a8'/><circle cx='68' cy='54' r='8.7' fill='%232fb4ff'/></svg>") center / 40px 40px no-repeat; pointer-events: none; }
+  #app#app#app#app#app > header > .brand { display: none; }
+  #app#app#app#app#app > header { margin-left: 47px; padding-left: 0; }
+  /* no bouncing past the ends */
+  html, body, #app, #app > header, #app #nav, #app #board, #panel#panel, #panel#panel .card, #panel#panel .help, #sheetbody { overscroll-behavior: none !important; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  html, body { overflow: hidden !important; }
+  body { position: fixed; inset: 0; }
+  /* the box area itself only moves sideways; each box scrolls down only as far as its own end */
+  #panel#panel#panel#panel#panel#panel { grid-template-rows: auto minmax(0, 1fr) !important; overflow-x: auto !important; overflow-y: hidden !important; padding-bottom: 0 !important; touch-action: pan-x pan-y; }
+  #panel#panel#panel#panel#panel#panel .card, #panel#panel#panel#panel#panel#panel > .help, #panel#panel#panel#panel#panel#panel .xside > .help { grid-row: 2 !important; grid-column: auto !important; position: relative !important; align-self: start; min-height: 0 !important; max-height: 100%; overflow-y: auto; scroll-snap-align: start; }
+  #panel#panel#panel#panel#panel#panel .card { padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+  #panel#panel#panel#panel#panel#panel > .help, #panel#panel#panel#panel#panel#panel .xside > .help { order: 1 !important; width: 100% !important; }
+}
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  #app#app#app#app > header { position: sticky; top: 0; z-index: 9; background: #151c2b; box-shadow: -47px 0 0 #151c2b; }
+  #app#app#app#app #board { top: calc(46px + env(safe-area-inset-top, 0px)); height: clamp(170px, 48vh, 220px); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  /* give the boxes more room and drop empty space, so each one can show whole */
+  #panel#panel#panel#panel#panel#panel .card .qslide.open { height: auto !important; overflow: visible; }
+  #panel#panel#panel#panel#panel#panel[data-sec="vertical"] .card.hasquiz > .row.fields { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; height: auto !important; gap: 8px; margin: 34px 0 0; }
+  #panel#panel#panel#panel#panel#panel[data-sec="vertical"] .card.hasquiz > .row.fields > .field { flex: 0 0 auto; width: auto; min-width: 0; }
+  #panel#panel#panel#panel#panel#panel { padding-top: 6px !important; padding-bottom: 6px !important; }
+  #panel#panel#panel#panel#panel#panel .card { padding-top: 8px; padding-bottom: 8px; min-height: 0 !important; }
+  #panel#panel#panel#panel#panel#panel .card .btn.startquiz { top: 8px; right: 8px; }
+  #panel#panel#panel#panel#panel#panel .card .drill:has(.startquiz) > .hint { display: none; }
+}
+</style>
+<style id="phone_grid_v1">
+@media (max-width: 700px) and (orientation: portrait) {
+  /* same two-column arrangement as the desktop: slide down for the box below, swipe right for the box beside */
+  #panel#panel#panel#panel#panel#panel#panel#panel { grid-template-columns: 93% 93% !important; grid-template-rows: none !important; grid-auto-flow: row !important; grid-auto-rows: max-content; overflow: auto !important; scroll-snap-type: both proximity; scroll-padding: 6px 10px; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .card, #panel#panel#panel#panel#panel#panel#panel#panel .help { grid-row: auto !important; max-height: none !important; overflow: visible !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel > .help { grid-column: 1 !important; position: relative !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel > :is(.stats, .subnav, .applyhead) { grid-row: auto !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .xside, #panel#panel#panel#panel#panel#panel#panel#panel .dcol, #panel#panel#panel#panel#panel#panel#panel#panel .pcol { display: flex !important; flex-direction: column; gap: 10px; min-width: 0; align-self: start; order: 0 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .dleft, #panel#panel#panel#panel#panel#panel#panel#panel .pcol:first-child { grid-column: 1 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .dright, #panel#panel#panel#panel#panel#panel#panel#panel .pcol + .pcol, #panel#panel#panel#panel#panel#panel#panel#panel .xside { grid-column: 2 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .xside > * { position: relative !important; width: 100% !important; }
+}
+/* Heat Map on phones: Fretboard sits under the first box, in column 1 */
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  #panel#panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] section.card:nth-of-type(4) { grid-column: 1 !important; grid-row: 2 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] section.card:nth-of-type(3) { grid-column: 2 !important; grid-row: 2 !important; }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  /* left column and right column as on the desktop, in both orientations */
+  #panel#panel#panel#panel#panel#panel#panel#panel .xside, #panel#panel#panel#panel#panel#panel#panel#panel .dcol, #panel#panel#panel#panel#panel#panel#panel#panel .pcol { display: flex !important; flex-direction: column; gap: 10px; min-width: 0; align-self: start; order: 0 !important; grid-row: auto !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .dleft, #panel#panel#panel#panel#panel#panel#panel#panel .pcol:first-child { grid-column: 1 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel .dright, #panel#panel#panel#panel#panel#panel#panel#panel .pcol + .pcol, #panel#panel#panel#panel#panel#panel#panel#panel .xside { grid-column: 2 !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel > :is(.stats, .subnav, .applyhead) { grid-column: 1 / -1 !important; position: sticky; left: 0; width: min(100%, calc(100vw - 20px)) !important; }
+}
+</style>
+<style id="phone_onecol_v1">
+@media (max-width: 700px) and (orientation: portrait) {
+  /* a tab with a single box has a single column, so there is nothing blank to swipe to */
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel:not(:has(section.card ~ section.card, .xside, .dright, .pcol)) { grid-template-columns: 93% !important; }
+}
+</style>
+<script id="phone_fit_v1">/* upright phone: shrink a box just enough that all of it shows between the neck and the bottom of the screen */
+(function () {
+  var mq = matchMedia('(max-width: 700px) and (orientation: portrait)'), queued = false, idle = {};
+  function fit() {
+    queued = false;
+    var panel = document.getElementById('panel'); if (!panel) return;
+    panel.querySelectorAll('.card, .help').forEach(function (box) {
+      var q = box.querySelector('.drill .startquiz'), key = panel.getAttribute('data-sec');
+      if (mq.matches && q && !/^\s*Start/.test(q.textContent)) { var held = idle[key] || ''; if (box.style.zoom !== held) box.style.zoom = held; box.style.setProperty('--unz', 1 / (held || 1)); return; }
+      if (box.style.zoom) box.style.zoom = '';
+      if (!mq.matches || !box.offsetWidth) return;
+      var avail = panel.getBoundingClientRect().height - 12;
+      var bar = panel.querySelector(':scope > :is(.stats, .subnav, .applyhead)'); if (bar) avail -= bar.getBoundingClientRect().height + 10;
+      for (var z = 0.97; z >= 0.25 && box.getBoundingClientRect().height > avail; z -= 0.03) box.style.zoom = z.toFixed(2);
+      if (q) idle[key] = box.style.zoom; box.style.setProperty('--unz', 1 / (box.style.zoom || 1));
+    });
+  }
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(fit); } }
+  addEventListener('load', function () {
+    var panel = document.getElementById('panel');
+    new MutationObserver(soon).observe(panel, { childList: true, subtree: true, characterData: true });
+    panel.addEventListener('toggle', soon, true);
+    panel.addEventListener('transitionend', soon, true);
+    addEventListener('resize', soon);
+    soon(); setTimeout(soon, 400);
+  });
+})();
+</script>
+<div id="phoneicon" aria-hidden="true"></div>
+<script id="phone_tabs_v1">/* on opening, scroll the tab row so the current tab is in view */
+addEventListener('load', function () { setTimeout(function () { var n = document.getElementById('nav'), b = n && n.querySelector('button.on'); if (b) n.scrollLeft = b.offsetLeft - n.clientWidth / 2 + b.clientWidth / 2; }, 300); });
+</script>
+<style id="phone_flick_v1">
+@media (max-width: 700px) and (orientation: portrait) {
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel { scroll-snap-type: none !important; touch-action: none !important; overscroll-behavior: none !important; }
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel * { touch-action: none; }
+}
+</style>
+<script id="phone_flick_v1_js">/* upright phone: one flick = one box, never past the first or last */
+(function () {
+  var mq = matchMedia('(max-width: 700px) and (orientation: portrait)');
+  var panel = document.getElementById('panel'), start = null, moved = false, idx = 0, sec = null;
+  function boxes() {
+    return Array.prototype.filter.call(panel.querySelectorAll('.card, .help'), function (b) {
+      return b.offsetWidth && !b.parentElement.closest('.card, .help');
+    });
+  }
+  function go(dx, dy) {
+    var list = boxes(); if (!list.length) return;
+    if (sec !== panel.getAttribute('data-sec') || (!panel.scrollTop && !panel.scrollLeft)) { sec = panel.getAttribute('data-sec'); idx = 0; }
+    var r = list.map(function (b) { return b.getBoundingClientRect(); }), c = r[Math.min(idx, list.length - 1)];
+    var side = Math.abs(dx) > Math.abs(dy), dir = (side ? dx : dy) < 0 ? 1 : -1, best = -1, score = 1e9;
+    if (!side) {
+      var v0 = panel.getBoundingClientRect(), z = v0.width / panel.offsetWidth || 1;
+      var over = dir > 0 ? c.bottom - v0.bottom : c.top - v0.top - 60;
+      if (over * dir > 8) { panel.scrollBy({ top: over / z, behavior: 'smooth' }); return; }
+    }
+    r.forEach(function (q, i) {
+      var along = (side ? q.left - c.left : q.top - c.top) * dir, across = Math.abs(side ? q.top - c.top : q.left - c.left);
+      if (along < 20 || (!side && across > 40)) return;
+      var v = along * (side ? 10 : 1) + across;
+      if (v < score) { score = v; best = i; }
+    });
+    if (best < 0) return;
+    idx = best;
+    var p = panel.getBoundingClientRect(), bar = panel.querySelector(':scope > :is(.stats, .subnav, .applyhead)');
+    var head = bar ? bar.getBoundingClientRect().height + 10 : 6;
+    var k = p.width / panel.offsetWidth || 1; /* the panel is zoomed: screen px to scroll px */
+    panel.scrollTo({ left: panel.scrollLeft + (r[best].left - p.left - 6) / k, top: panel.scrollTop + (r[best].top - p.top - head) / k, behavior: 'smooth' });
+  }
+  panel.addEventListener('touchstart', function (e) {
+    moved = false;
+    start = mq.matches && e.touches.length === 1 && !e.target.closest('input[type=range], textarea') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  panel.addEventListener('touchmove', function (e) {
+    if (!start) return;
+    var dx = e.touches[0].clientX - start.x, dy = e.touches[0].clientY - start.y;
+    if (e.cancelable) e.preventDefault();
+    if (!moved && Math.max(Math.abs(dx), Math.abs(dy)) > 24) { moved = true; go(dx, dy); }
+  }, { passive: false });
+})();
+</script>
+<style id="phone_hm_keybox_v1">
+/* Heat Map, upright phone: the By key box is as tall as the box to its left (same grid row). */
+@media (max-width: 700px) and (orientation: portrait) {
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="heatmap"] section.vhcard + section.ivcard { align-self: stretch !important; height: auto !important; }
+}
+</style>
+<script id="phone_explore_ivbox_v1">/* Explore, upright phone: the Intervals box always stays as tall as the box to its left */
+(function () {
+  var mq = matchMedia('(max-width: 700px) and (orientation: portrait)'), panel = document.getElementById('panel'), queued = false, seen = null;
+  var ro = window.ResizeObserver ? new ResizeObserver(soon) : null;
+  function sync() {
+    queued = false;
+    var left = panel.querySelector(':scope > section.card.hasquiz'), box = panel.querySelector(':scope > .xside > section.card');
+    if (panel.getAttribute('data-sec') !== 'vertical' /* the Explore tab's internal name */ || !left || !box) return;
+    if (ro && seen !== left) { ro.disconnect(); ro.observe(left); seen = left; }
+    if (!mq.matches) { box.style.removeProperty('min-height'); return; }
+    var r = box.getBoundingClientRect(), k = r.height / box.offsetHeight || 1;
+    var want = (left.getBoundingClientRect().height / k).toFixed(1) + 'px';
+    if (box.style.minHeight !== want) box.style.setProperty('min-height', want, 'important'); /* beats the phone rule min-height: 0 !important */
+  }
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { requestAnimationFrame(sync); }); } }
+  new MutationObserver(soon).observe(panel, { childList: true, subtree: true });
+  addEventListener('resize', soon); addEventListener('load', function () { soon(); setTimeout(soon, 600); });
+  soon();
+})();
+</script>
+<style id="phone_quizhead_top_v1">
+/* Upright phone: the title and stats section sits at the top of every first box (it was below the controls). */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) { display: flex; flex-direction: column; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) > .quizhead { display: none; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) > .merged.quizpart { order: -1; margin: 0 0 8px !important; padding: 0 0 8px !important; border-top: 0 !important; border-bottom: 1px solid var(--line); min-height: 44px; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) > .row.fields { margin-top: 4px !important; }
+}
+</style>
+<style id="phone_fullwidth_v1">
+/* Upright phone: every box fills the screen width (6px edge), no neighbour peeking in. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel { grid-template-columns: 100% 100% !important; column-gap: 12px; padding-left: 6px !important; padding-right: 6px !important; scroll-padding-left: 6px; }
+  #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel:not(:has(section.card ~ section.card, .xside, .dright, .pcol)) { grid-template-columns: 100% !important; }
+}
+</style>
+<style id="phone_quizstack_v1">
+/* Upright phone: room in the title section for All / Reset|Clear stacked under Start quiz. */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.ivall):has(.drill .startquiz) > .merged.quizpart { min-height: 96px !important; }
+}
+</style>
+<script id="phone_quizstack_v2_js">/* upright phone: All / Reset / Clear are fixed copies under Start quiz that click the hidden originals */
+(function () {
+  var mq = matchMedia('(max-width: 700px) and (orientation: portrait)'), panel = document.getElementById('panel'), queued = false;
+  function set(el, k, v) { if (el[k] !== v) el[k] = v; }
+  function sync() {
+    queued = false;
+    panel.querySelectorAll('.card.hasquiz').forEach(function (card) {
+      var q = card.querySelector('.drill .startquiz'), all = card.querySelector('.ivall'), box = card.querySelector(':scope > .qsbox');
+      var rest = Array.prototype.filter.call(card.querySelectorAll('.ivtools.afterall > button:not(.hmbtn)'), function (b) { return /^(Reset|Clear|All)$/.test(b.textContent.trim()) && !b.hidden; });
+      var list = all && rest.length ? [all].concat(rest.slice(0, 2)) : [];
+      if (!mq.matches || !q || !list.length) { if (box) box.remove(); card.querySelectorAll('.qsorig').forEach(function (b) { b.classList.remove('qsorig'); }); return; }
+      if (!box) { box = document.createElement('div'); box.className = 'qsbox'; card.appendChild(box); }
+      while (box.children.length > list.length) box.lastChild.remove();
+      list.forEach(function (o, i) {
+        if (!o.classList.contains('qsorig')) o.classList.add('qsorig');
+        var c = box.children[i];
+        if (!c) { c = box.appendChild(document.createElement('button')); c.type = 'button'; c.addEventListener('click', function () { if (c.orig) c.orig.click(); soon(); }); }
+        c.orig = o;
+        set(c, 'textContent', o.textContent.trim()); set(c, 'disabled', o.disabled);
+      });
+    });
+  }
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
+  new MutationObserver(soon).observe(panel, { childList: true, subtree: true, characterData: true });
+  addEventListener('resize', soon); addEventListener('load', soon); soon();
+})();
+</script>
+<style id="phone_statstack_v1">
+/* Upright phone: statistics stacked in the box's top-left corner, Streak at the bottom. */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) > .merged.quizpart { min-height: 80px; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) :is(.drill, .drill > .row, .drill > .stats) { position: static !important; transform: none !important; translate: none !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill > .stats, html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill .streaktag { position: absolute !important; left: 12px !important; right: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; width: auto !important; font-size: 13px !important; line-height: 17px !important; white-space: nowrap; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill > .stats { top: 10px !important; display: flex !important; flex-direction: column; align-items: flex-start; gap: 0 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill .streaktag { top: 44px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill:has(> .stats > span:nth-child(3)) .streaktag { top: 61px !important; }
+  /* Ear: its sound note starts below the stack */
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(.drill .startquiz) .drill > p:not([class]) { margin-top: 40px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card:not(.hasquiz) > p.stats { display: flex !important; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px !important; }
+}
+</style>
+<style id="phone_nolines_stack_v1">
+@media (max-width: 700px) and (orientation: portrait) {
+  /* no divider lines inside boxes */
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card :is(.merged, .row, .field, .drill, .quizhead, .stats, .chips, .ivtools) { border-top: 0 !important; border-bottom: 0 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card hr { display: none !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .qpanel { border-top: 0 !important; padding-top: 56px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields::before, html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .row.fields::after { border: 0 !important; height: 0 !important; background: none !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="ear"] .card .drill .startquiz { width: 140px !important; padding-left: 4px !important; padding-right: 4px !important; white-space: nowrap; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .qsorig { display: none !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card > .qsbox { position: absolute; top: 49px; right: 8px; width: 110px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; z-index: 3; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card > .qsbox > button { height: 26px; padding: 0; margin: 0; font: inherit; font-size: 13px; color: inherit; background: #283044; border: 1px solid #343d54; border-radius: 6px; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card > .qsbox > button:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz:has(> .qsbox) > .row.fields { margin-top: 24px !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card .ivtools.afterall > .hmbtn { position: relative; top: 4px; }
+}
+</style>
+<style id="phone_explore_howto_v1">
+/* Upright phone, Explore: "How to use" sits under the first box; the rest of the right column stays put. */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside { display: contents !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside > section.card { grid-column: 2 !important; grid-row: 1 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside > .help.shapes { grid-column: 2 !important; grid-row: 2 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > .xside > .help:not(.shapes) { grid-column: 1 !important; grid-row: 2 !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel[data-sec="vertical"] > section.card.hasquiz { grid-column: 1 !important; grid-row: 1 !important; }
+}
+</style>
+<style id="phone_startsize_v1">
+/* Upright phone: Start quiz (and the buttons under it) stay one size and place, however far a box is shrunk to fit. */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz .drill .startquiz, html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .card.hasquiz > .qsbox { zoom: var(--unz, 1); }
+}
+</style>
+<style id="phone_subnav_row_v1">
+/* Upright phone: sub-category tabs in one row */
+@media (max-width: 700px) and (orientation: portrait) {
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel > .applyhead { width: 100% !important; max-width: 100% !important; justify-self: stretch !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .subnav.subnav { width: 100% !important; display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; gap: 0 !important; overflow: hidden !important; }
+  html body #panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel#panel .subnav.subnav > * { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding-left: 3px !important; padding-right: 3px !important; font-size: 12.5px !important; white-space: nowrap; }
+}
 </style>
 </body>
 </html>
